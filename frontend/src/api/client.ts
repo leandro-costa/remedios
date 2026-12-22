@@ -53,13 +53,24 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   } catch {
     throw new OfflineError();
   }
-  // Servidor indisponível ou limite de pedidos: temporário, a fila tenta de novo depois.
-  if (response.status === 429 || response.status === 502 || response.status === 503 || response.status === 504) {
+  // Servidor indisponível: temporário. O app usa a cópia do aparelho e a fila
+  // tenta de novo depois. Vale para todo 5xx, inclusive os de proxies e CDNs
+  // na frente da API (ex.: 520–530 do Cloudflare quando a origem está fora do
+  // ar); a API não guarda o resultado de um 5xx, então o reenvio é seguro.
+  if (isTemporary(response.status)) {
     throw new OfflineError();
   }
   if (response.status === 204) return undefined as T;
   const text = await response.text();
-  const data = text ? JSON.parse(text) : undefined;
+  let data: any;
+  try {
+    data = text ? JSON.parse(text) : undefined;
+  } catch {
+    // Página HTML no lugar da API (proxy, CDN, portal de Wi-Fi): o servidor
+    // não foi alcançado de verdade. Sucesso assim não é resposta da API.
+    if (response.ok) throw new OfflineError();
+    data = undefined;
+  }
   if (!response.ok) {
     if (response.status === 401) {
       throw new ApiError(401, "UNAUTHORIZED", "Sua sessão expirou. Entre novamente.", null);
@@ -71,6 +82,11 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     throw new ApiError(response.status, data?.code ?? "HTTP_" + response.status, message, data?.details ?? null);
   }
   return data as T;
+}
+
+/** Status que indicam servidor indisponível no momento, e não recusa do pedido. */
+export function isTemporary(status: number): boolean {
+  return status === 408 || status === 429 || status >= 500;
 }
 
 /** Erro com mensagem já pronta para a pessoa (ex.: recusa do navegador). */

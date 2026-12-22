@@ -63,6 +63,11 @@ flowchart LR
 - **O app abre sem internet.** O service worker guarda o código do app, e as
   telas mostram a última cópia dos dados guardada no aparelho (IndexedDB),
   sempre com o aviso "Offline · dados de há N min".
+- **Servidor fora do ar conta como sem internet.** Sem rede, qualquer erro 5xx
+  (inclusive os do Cloudflare ou de outro proxy na frente da API, como o 523
+  "origem inacessível"), 408, 429 ou uma página HTML no lugar da resposta da
+  API: as telas usam a cópia do aparelho e as gravações ficam na fila. Só a
+  recusa da própria API (4xx) é tratada como erro.
 - **Doses registradas sem internet** vão para uma fila no aparelho, aparecem
   como "Aguardando envio" e são enviadas assim que a conexão volta: ao
   reconectar, ao reabrir o app e a cada 30 segundos.
