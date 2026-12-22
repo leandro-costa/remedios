@@ -17,6 +17,9 @@ const SIZES: { name: string; width: number; height: number; rail: boolean; colum
   // Com a fonte grande, as duas colunas espremeriam a lista: volta a ser uma coluna.
   { name: "celular deitado, fonte grande", width: 844, height: 390, rail: true, columns: false, font: 1.3 },
   { name: "celular, fonte grande", width: 360, height: 780, rail: false, columns: false, font: 1.3 },
+  // Celular deitado com o zoom do Chrome ampliado: a altura informada cai abaixo de 260 px.
+  // A barra lateral encolhe e continua inteira na tela (antes, sumia).
+  { name: "celular deitado, zoom do sistema", width: 640, height: 250, rail: true, columns: false },
 ];
 
 test("formatos de tela: sem rolagem lateral, navegação no lugar certo e nada coberto", async ({ browser }) => {
@@ -63,12 +66,14 @@ test("formatos de tela: sem rolagem lateral, navegação no lugar certo e nada c
       return {
         sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
         rail: nav.height > nav.width,
+        navVisible: nav.width > 0 && nav.top >= 0 && nav.bottom <= innerHeight && nav.left >= 0,
         columns: list.left >= summary.right,
         covered,
         narrowestName: names.length ? Math.min(...names) : -1,
       };
     });
     expect(r.sideways, `${s.name}: rolagem lateral`).toBe(false);
+    expect(r.navVisible, `${s.name}: navegação inteira na tela`).toBe(true);
     expect(r.rail, `${s.name}: navegação na lateral`).toBe(s.rail);
     expect(r.columns, `${s.name}: Hoje em duas colunas`).toBe(s.columns);
     // O nome do remédio tem largura para ser lido (antes, ao lado da situação na coluna estreita, ficava com ~60 px; um nome de 140 px quebra em poucas linhas).
