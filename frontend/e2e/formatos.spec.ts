@@ -20,6 +20,8 @@ const SIZES: { name: string; width: number; height: number; rail: boolean; colum
   // Celular deitado com o zoom do Chrome ampliado: a altura informada cai abaixo de 260 px.
   // A barra lateral encolhe e continua inteira na tela (antes, sumia).
   { name: "celular deitado, zoom do sistema", width: 640, height: 250, rail: true, columns: false },
+  // De volta em pé depois de deitado: o destaque de Dia/Semana/Mês acompanha a tela mais estreita.
+  { name: "celular de volta em pé", width: 390, height: 844, rail: false, columns: false },
 ];
 
 test("formatos de tela: sem rolagem lateral, navegação no lugar certo e nada coberto", async ({ browser }) => {
@@ -70,10 +72,19 @@ test("formatos de tela: sem rolagem lateral, navegação no lugar certo e nada c
         columns: list.left >= summary.right,
         covered,
         narrowestName: names.length ? Math.min(...names) : -1,
+        // Dia/Semana/Mês: a camada do destaque repete o seletor ao pixel (ela guardava a largura
+        // de uma tela anterior mais larga e o texto destacado saía do lugar).
+        switchOffset: (() => {
+          const buttons = Array.from(document.querySelectorAll(".view-switch > button"));
+          const labels = Array.from(document.querySelectorAll(".view-switch .segmented-clip > *"));
+          return Math.max(...buttons.map((b, i) => Math.abs(b.getBoundingClientRect().left - labels[i].getBoundingClientRect().left)
+            + Math.abs(b.getBoundingClientRect().right - labels[i].getBoundingClientRect().right)));
+        })(),
       };
     });
     expect(r.sideways, `${s.name}: rolagem lateral`).toBe(false);
     expect(r.navVisible, `${s.name}: navegação inteira na tela`).toBe(true);
+    expect(r.switchOffset, `${s.name}: destaque de Dia/Semana/Mês no lugar`).toBeLessThanOrEqual(1);
     expect(r.rail, `${s.name}: navegação na lateral`).toBe(s.rail);
     expect(r.columns, `${s.name}: Hoje em duas colunas`).toBe(s.columns);
     // O nome do remédio tem largura para ser lido (antes, ao lado da situação na coluna estreita, ficava com ~60 px; um nome de 140 px quebra em poucas linhas).
