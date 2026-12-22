@@ -77,6 +77,7 @@ public class FamilyExportResource {
             Map<String, Object> row = fields(m);
             AppUser user = AppUser.findById(m.userId);
             row.put("displayName", user == null ? null : user.displayName);
+            row.put("email", user == null ? null : user.email);
             return row;
         }).toList());
         data.put("persons", rows(Person.list("familyId", familyId)));

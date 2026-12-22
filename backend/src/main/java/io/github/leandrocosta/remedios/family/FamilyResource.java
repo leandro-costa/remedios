@@ -33,7 +33,13 @@ public class FamilyResource {
     public record FamilyView(UUID id, String name, FamilyMember.Role myRole, Instant createdAt) {
     }
 
-    public record MemberView(UUID userId, String displayName, FamilyMember.Role role, Instant joinedAt) {
+    /** {@code email}: o do login, visível só aos responsáveis da família; {@code null} se o login não informa. */
+    public record MemberView(UUID userId, String displayName, String email, boolean emailVerified,
+            FamilyMember.Role role, Instant joinedAt) {
+
+        static MemberView of(FamilyMember m, AppUser user) {
+            return new MemberView(m.userId, user.displayName, user.email, user.emailVerified, m.role, m.joinedAt);
+        }
     }
 
     public record ChangeRole(@NotNull FamilyMember.Role role) {
@@ -116,7 +122,7 @@ public class FamilyResource {
         Map<UUID, AppUser> users = AppUser.<AppUser>list("id in ?1", members.stream().map(m -> m.userId).toList())
                 .stream().collect(Collectors.toMap(u -> u.id, Function.identity()));
         return members.stream()
-                .map(m -> new MemberView(m.userId, users.get(m.userId).displayName, m.role, m.joinedAt))
+                .map(m -> MemberView.of(m, users.get(m.userId)))
                 .toList();
     }
 
@@ -126,7 +132,7 @@ public class FamilyResource {
             @Valid @NotNull ChangeRole request) {
         FamilyMember m = families.changeRole(familyId, userId, request.role());
         AppUser user = AppUser.findById(userId);
-        return new MemberView(m.userId, user.displayName, m.role, m.joinedAt);
+        return MemberView.of(m, user);
     }
 
     @DELETE

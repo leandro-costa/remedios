@@ -61,6 +61,35 @@ class FamilyTest {
         eve.req().body(Map.of()).post("/api/families/{f}/invitations", family).then().statusCode(404);
     }
 
+    /** O e-mail acompanha o login: entra no primeiro acesso, muda com ele e diz se foi confirmado. */
+    @Test
+    void memberEmailFollowsLogin() {
+        User ana = Api.newUser("Ana");
+        UUID family = Api.createFamily(ana, "Família E-mail");
+        // Conta de e-mail e senha: o Firebase não confirma o endereço.
+        String subject = UUID.randomUUID().toString().replace("-", "").substring(0, 28);
+        User bruno = new User(subject, "Bruno", Api.firebaseToken(subject, "Bruno")
+                .claim("email", "bruno.antigo@example.com").claim("email_verified", false).sign());
+        Api.join(family, ana, bruno);
+        ana.req().get("/api/families/{f}/members", family).then().statusCode(200)
+                .body("find { it.displayName == 'Bruno' }.email", equalTo("bruno.antigo@example.com"))
+                .body("find { it.displayName == 'Bruno' }.emailVerified", equalTo(false));
+
+        // Novo login com outro e-mail, agora confirmado: a família vê o atual.
+        User again = new User(subject, "Bruno", Api.firebaseToken(subject, "Bruno")
+                .claim("email", "bruno@example.com").sign());
+        again.req().get("/api/me").then().statusCode(200);
+        ana.req().get("/api/families/{f}/members", family).then().statusCode(200)
+                .body("find { it.displayName == 'Bruno' }.email", equalTo("bruno@example.com"))
+                .body("find { it.displayName == 'Bruno' }.emailVerified", equalTo(true));
+
+        // Login sem e-mail (modo local): o guardado continua.
+        User local = new User(subject, "Bruno", Api.firebaseToken(subject, "Bruno").remove("email").sign());
+        local.req().get("/api/me").then().statusCode(200);
+        ana.req().get("/api/families/{f}/members", family).then().statusCode(200)
+                .body("find { it.displayName == 'Bruno' }.email", equalTo("bruno@example.com"));
+    }
+
     @Test
     void invitationFlow() {
         User ana = Api.newUser("Ana");
@@ -81,7 +110,9 @@ class FamilyTest {
         ana.req().get("/api/families/{f}/invitations", family).then().statusCode(200).body("id", hasSize(0));
 
         ana.req().get("/api/families/{f}/members", family).then().statusCode(200)
-                .body("displayName", containsInAnyOrder("Ana", "Bruno"));
+                .body("displayName", containsInAnyOrder("Ana", "Bruno"))
+                .body("email", containsInAnyOrder("ana@example.com", "bruno@example.com"))
+                .body("emailVerified", containsInAnyOrder(true, true));
 
         // Membro comum não administra convites nem padrões.
         bruno.req().body(Map.of()).post("/api/families/{f}/invitations", family).then().statusCode(403);

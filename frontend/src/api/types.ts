@@ -17,6 +17,10 @@ export interface FamilyView {
 export interface MemberView {
   userId: string;
   displayName: string;
+  /** E-mail do login (nulo no modo local ou em conta que ainda não entrou de novo). */
+  email?: string | null;
+  /** Confirmado pelo provedor (Google sim; e-mail e senha, não). */
+  emailVerified?: boolean;
   role: Role;
   joinedAt: string;
 }

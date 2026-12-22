@@ -24,7 +24,8 @@ public class CurrentUser {
             if (subject == null || subject.isBlank()) {
                 throw new IllegalStateException("Token sem claim 'sub'.");
             }
-            user = provisioning.ensure(subject, initialDisplayName());
+            user = provisioning.ensure(subject, initialDisplayName(), Texts.clean(claim("email")),
+                    "true".equals(claim("email_verified")));
         }
         return user;
     }
@@ -33,9 +34,20 @@ public class CurrentUser {
         return get().id;
     }
 
+    /** Claim como texto (booleanos do token chegam como Boolean ou JsonValue). */
+    private String claim(String name) {
+        Object value = jwt.getClaim(name);
+        if (value == null) {
+            return null;
+        }
+        String text = value.toString();
+        // JsonString.toString() vem entre aspas.
+        return text.length() >= 2 && text.startsWith("\"") && text.endsWith("\"") ? text.substring(1, text.length() - 1) : text;
+    }
+
     private String initialDisplayName() {
         for (String claim : new String[] { "name", "email" }) {
-            String value = Texts.clean(jwt.getClaim(claim));
+            String value = Texts.clean(claim(claim));
             if (value != null) {
                 return value;
             }

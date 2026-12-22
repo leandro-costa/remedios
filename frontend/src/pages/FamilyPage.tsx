@@ -113,6 +113,11 @@ function Members({ isAdmin }: { isAdmin: boolean }) {
             <Avatar name={m.displayName} id={m.userId} size={40} />
             <span className="item-main">
               <strong>{m.displayName}{m.userId === session.me?.id ? " (você)" : ""}</strong>
+              {m.email && (
+                <span className="small member-email">
+                  {m.email}{m.emailVerified ? "" : <span className="muted"> · não confirmado</span>}
+                </span>
+              )}
               <span className="muted small">{ROLE[m.role]}</span>
             </span>
             <span className="row wrap person-actions">
