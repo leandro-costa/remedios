@@ -92,11 +92,21 @@ confirma o que a pessoa fez, nunca atrasa nem enfeita.
   `ease-out` forte (`--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`). Nunca
   `linear` nem `ease-in` na entrada. Só `transform` e `opacity`.
 - **Confirmação de dose:** o diálogo entra crescendo de 0,96 (200 ms) e sai em
-  150 ms. Ao confirmar, um aviso curto no rodapé diz o que aconteceu ("Dose de
+  150 ms; no celular (até 600 px) é um painel de baixo, que sobe da borda
+  (250 ms) e desce ao fechar. Ao confirmar, um aviso curto no rodapé diz o que aconteceu ("Dose de
   Gabriel registrada às 08:00 · Corrigir", ou "guardada neste aparelho" sem
   conexão), por 5 s, com vibração curta onde o aparelho permite.
 - **Mudança de estado:** o selo da dose e o anel do dia animam só quando mudam
   com a tela aberta, nunca ao abrir. Ao completar o dia, o anel pulsa uma vez.
+- **Arraste na tela Hoje:** a lista segue o dedo. Ao soltar, troca de dia se
+  passou de 60 px ou se o gesto foi rápido (mesmo curto); senão volta ao lugar
+  como uma mola (300 ms). O dia novo entra pelo lado do gesto (200 ms), também
+  pelas setas. A troca acontece na hora: arrastes seguidos contam cada um.
+- **Opção marcada desliza** (250 ms) na barra de navegação, nos filtros em
+  chips e no seletor Dia/Semana/Mês. Técnica de recorte: uma camada igual à
+  fila, toda no estilo "marcado", recortada (`clip-path`) na opção marcada; só
+  o recorte anima, e o texto nunca passa por cores sem contraste
+  (`hooks/useActiveClip.ts`).
 - **Sem animação** na troca de telas e em ações repetidas (digitar, rolar).
 - **Reduzir movimento:** com a preferência do sistema ligada, tudo é
   instantâneo; o retorno de cor continua.

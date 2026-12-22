@@ -324,6 +324,18 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 }
 .confirm-dialog[open].closing { opacity: 0; transform: scale(0.98); transition-duration: var(--dur-exit); }
 .confirm-dialog[open].closing::backdrop { background-color: rgb(14 42 51 / 0%); transition-duration: var(--dur-exit); }
+/* No celular, painel de baixo: ao alcance do polegar, sobe da borda e desce ao fechar. */
+@media (max-width: 600px) {
+  .confirm-dialog {
+    width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 28px 28px 0 0;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  }
+  .confirm-dialog[open] { transition-duration: 250ms; }
+  @starting-style {
+    .confirm-dialog[open] { opacity: 1; transform: translateY(100%); }
+  }
+  .confirm-dialog[open].closing { opacity: 1; transform: translateY(100%); transition-timing-function: ease-in; }
+}
 .confirm-dialog h2 { margin-top: 0; }
 .dose-time { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .dose-main { display: flex; flex-direction: column; min-width: 0; }
@@ -624,4 +636,28 @@ h2.eyebrow { margin: 0; }
   }
   .btn:active:not(:disabled), .round-btn:active, .chip:active, .tab:active, .icon-btn:active, .today-chip:active,
   .dose:active, .item:active, .card-link:active { transform: none; }
+}
+
+/* Destaque deslizante da opção marcada (hooks/useActiveClip.ts): a camada por cima
+   tem tudo no estilo "marcado" e é recortada na opção marcada; só o recorte anima. */
+.has-clip { position: relative; }
+.active-clip {
+  position: absolute; top: 0; left: 0; height: 100%; pointer-events: none; opacity: 0;
+  transition: clip-path 250ms var(--ease-out);
+}
+[data-label]::before { content: attr(data-label); }
+/* Abas: a camada repete a barra, com cada aba no estilo da ativa. */
+.tabbar.has-clip .tab.active { background: transparent; color: #c7d9d5; }
+.tabbar-clip { display: flex; align-items: center; justify-content: space-around; padding: 0 0.5rem; }
+.tab-on { background: #ffffff; color: #0e2a33; }
+/* Chips: a camada repete a fila (mesmo espaçamento), com cada chip marcado. */
+.chips.has-clip > .chip-on { background: var(--surface); border-color: var(--border); color: inherit; }
+.chips-clip { display: flex; gap: 0.5rem; padding: 0.5rem 0; }
+.chips-clip .chip { display: inline-flex; align-items: center; cursor: default; }
+/* Seletor Dia/Semana/Mês na tela Hoje. */
+.segmented.has-clip > button.on { background: transparent; color: var(--ink-text); font-weight: inherit; }
+.segmented-clip { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+.segmented-clip .on {
+  display: flex; align-items: center; justify-content: center; min-height: 44px;
+  background: var(--accent); color: var(--ink); font-weight: 600;
 }
