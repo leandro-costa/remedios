@@ -28,6 +28,11 @@
   --focus: #b35c00;
   --radius: 22px;
   --tabbar: 64px;
+  /* Movimento: curto (150–250 ms), saída mais rápida que a entrada, ease-out forte. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-press: 150ms;
+  --dur-enter: 200ms;
+  --dur-exit: 150ms;
   color-scheme: light dark;
   font-family: "Plus Jakarta Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 16px;
@@ -65,6 +70,22 @@
 }
 
 * { box-sizing: border-box; }
+
+/* Toque: sem o retângulo padrão do navegador; o próprio elemento responde. */
+button, a, label, .chip, .tab { -webkit-tap-highlight-color: transparent; }
+.btn, .chip, .round-btn, .tab, .icon-btn, .today-chip, .dose, .item, .card-link {
+  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) ease-out,
+    border-color var(--dur-press) ease-out, color var(--dur-press) ease-out;
+}
+.btn:active:not(:disabled), .round-btn:active, .chip:active, .tab:active, .icon-btn:active, .today-chip:active {
+  transform: scale(0.97);
+}
+.dose:active, .item:active, .card-link:active { transform: scale(0.985); }
+/* Hover só onde existe ponteiro de verdade (no celular ele "gruda" depois do toque). */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled):not(.btn-primary) { border-color: var(--muted); }
+  .chip:hover:not(.chip-on) { border-color: var(--muted); }
+}
 
 /* Foco sempre visível para quem navega pelo teclado ou por leitor de tela. */
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -234,6 +255,10 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .hero .link { color: var(--accent); }
 .ring { flex: none; }
 .ring-track { stroke: rgb(255 255 255 / 16%); }
+/* O anel avança animando o traço; ao completar o dia, um pulso único. */
+.ring-value { transition: stroke-dasharray 500ms var(--ease-out), opacity var(--dur-enter) ease-out; }
+.ring-celebrate { animation: ring-pulse 450ms var(--ease-out); }
+@keyframes ring-pulse { 40% { transform: scale(1.06); } }
 .ring-value { stroke: var(--accent); }
 .ring-count { fill: var(--ink-text); font-size: 22px; font-weight: 800; }
 .ring-label { fill: var(--ink-muted); font-size: 10px; }
@@ -286,6 +311,18 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
   background: var(--surface); color: var(--text); box-shadow: var(--shadow);
 }
 .confirm-dialog::backdrop { background: rgb(14 42 51 / 55%); }
+/* Entra crescendo de leve (200 ms) e sai mais rápido (150 ms, classe .closing antes de fechar). */
+.confirm-dialog[open] {
+  opacity: 1; transform: none;
+  transition: opacity var(--dur-enter) var(--ease-out), transform var(--dur-enter) var(--ease-out);
+}
+.confirm-dialog[open]::backdrop { transition: background-color var(--dur-enter) ease-out; }
+@starting-style {
+  .confirm-dialog[open] { opacity: 0; transform: translateY(8px) scale(0.96); }
+  .confirm-dialog[open]::backdrop { background-color: rgb(14 42 51 / 0%); }
+}
+.confirm-dialog[open].closing { opacity: 0; transform: scale(0.98); transition-duration: var(--dur-exit); }
+.confirm-dialog[open].closing::backdrop { background-color: rgb(14 42 51 / 0%); transition-duration: var(--dur-exit); }
 .confirm-dialog h2 { margin-top: 0; }
 .dose-time { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .dose-main { display: flex; flex-direction: column; min-width: 0; }
@@ -296,6 +333,9 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
   font-size: 0.78rem; font-weight: 700; background: var(--info-soft); white-space: nowrap; width: fit-content;
 }
 .badge svg { width: 14px; height: 14px; flex: none; }
+/* Só quando a situação muda (ex.: "Aguardando envio" → "Dada"), nunca ao abrir a tela. */
+.badge-changed { animation: badge-in var(--dur-enter) var(--ease-out); }
+@keyframes badge-in { from { opacity: 0; transform: scale(0.9); } }
 .badge-pending, .badge-scheduled { background: var(--warn-soft); color: var(--warn); }
 .badge-late { background: var(--late-soft); color: var(--late); }
 .badge-administered { background: var(--ok-soft); color: var(--ok); }
@@ -557,3 +597,30 @@ h2.eyebrow { margin: 0; }
 /* Hoje: atrasadas de outros dias, atrás de um botão. */
 .overdue { margin: 0.6rem 0; }
 .overdue-toggle { width: 100%; border-color: var(--late); color: var(--late); background: var(--late-soft); }
+
+/* Aviso curto depois de uma ação (ex.: dose registrada), acima da barra de navegação. */
+.toaster {
+  position: fixed; z-index: 4; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--tabbar) + 1.5rem + env(safe-area-inset-bottom)); width: min(calc(100% - 1.5rem), 480px);
+  display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem; pointer-events: none;
+}
+.toast {
+  pointer-events: auto; display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 0.9rem 0.8rem 1.1rem;
+  background: var(--ink); color: var(--ink-text); border-radius: 18px; box-shadow: 0 10px 28px rgb(14 42 51 / 28%);
+  font-weight: 600; animation: toast-in var(--dur-enter) var(--ease-out);
+}
+.toast-text { flex: 1; min-width: 0; }
+.toast .btn-small { flex: none; background: transparent; border-color: rgb(255 255 255 / 30%); color: var(--accent); }
+.toast-leaving { animation: toast-out var(--dur-exit) ease-in forwards; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(4px); } }
+
+/* Quem pede menos movimento no sistema: tudo instantâneo, sem perder o retorno de cor. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .btn:active:not(:disabled), .round-btn:active, .chip:active, .tab:active, .icon-btn:active, .today-chip:active,
+  .dose:active, .item:active, .card-link:active { transform: none; }
+}

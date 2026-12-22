@@ -47,6 +47,14 @@ test("dada no horário: um toque na tela Hoje, com confirmação, online e offli
   await dialog.getByRole("button", { name: `Confirmar: dada às ${T_MINUS_90}` }).click();
   await expect(first).toContainText("Administrada");
   await expect(first).toContainText(`${T_MINUS_90} · Ana H ${run}`);
+  // Aviso curto confirma o registro, com atalho para corrigir.
+  const toast = p.locator(".toast");
+  await expect(toast).toContainText(`Dose de Gabriel registrada às ${T_MINUS_90}.`);
+  await shot(p, "13b-aviso-dose-registrada");
+  await toast.getByRole("link", { name: "Corrigir" }).click();
+  await expect(p).toHaveURL(/\/doses\//);
+  await expect(toast).toHaveCount(0);
+  await goToday(p);
 
   // Offline: o botão da lista registra no aparelho e envia quando a conexão volta.
   await goOffline(ana.context, p);
@@ -54,6 +62,7 @@ test("dada no horário: um toque na tela Hoje, com confirmação, online e offli
   await p.getByRole("button", { name: `Dada no horário: Medicamento B de Gabriel às ${T_MINUS_30}` }).last().click();
   await dialog.getByRole("button", { name: `Confirmar: dada às ${T_MINUS_30}` }).click();
   await expect(second).toContainText("Aguardando envio");
+  await expect(p.locator(".toast")).toContainText("Dose guardada neste aparelho");
   await expect(p.getByText("Sincronizado")).toHaveCount(0);
   await goOnline(ana.context, p);
   await expect(second).toContainText("Administrada");

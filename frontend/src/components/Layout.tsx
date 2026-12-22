@@ -4,6 +4,7 @@ import { useFamily, useSession } from "../session";
 import { prefetch } from "../sync/prefetch";
 import { Icon, type IconName } from "./Icon";
 import { PendingChanges, QueueBadge } from "./PendingChanges";
+import { Toaster } from "./Toaster";
 
 const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: "/", label: "Hoje", icon: "home" },
@@ -48,6 +49,7 @@ export function Layout() {
           </NavLink>
         ))}
       </nav>
+      <Toaster />
     </div>
   );
 }
