@@ -688,11 +688,13 @@ h2.eyebrow { margin: 0; }
 [data-label]::before { content: attr(data-label); }
 /* Abas: a camada repete a barra, com cada aba no estilo da ativa. */
 .tabbar.has-clip .tab.active { background: transparent; color: #c7d9d5; }
-.tabbar-clip { display: flex; align-items: center; justify-content: space-around; padding: 0 0.5rem; }
+/* padding e gap herdados do contêiner: a camada tem de repetir a fila ao pixel (em tela estreita
+   a barra muda o padding; com valor próprio, o destaque saía deslocado e em forma de lente). */
+.tabbar-clip { display: flex; align-items: center; justify-content: space-around; padding: inherit; }
 .tab-on { background: #ffffff; color: #0e2a33; }
 /* Chips: a camada repete a fila (mesmo espaçamento), com cada chip marcado. */
 .chips.has-clip > .chip-on { background: var(--surface); border-color: var(--border); color: inherit; }
-.chips-clip { display: flex; gap: 0.5rem; padding: 0.5rem 0; }
+.chips-clip { display: flex; gap: inherit; padding: inherit; }
 .chips-clip .chip { display: inline-flex; align-items: center; cursor: default; }
 /* Seletor Dia/Semana/Mês na tela Hoje. */
 .segmented.has-clip > button.on { background: transparent; color: var(--ink-text); font-weight: inherit; }
