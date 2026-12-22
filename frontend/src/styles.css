@@ -617,20 +617,27 @@ h2.eyebrow { margin: 0; }
 /* Cartão que é botão (abre a pessoa na tela Saúde). */
 .item-button { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; }
 
-/* Telas estreitas (ex.: 360 px com fonte do sistema maior, que o Chrome amplia):
-   menos margem, dose em duas linhas (horário e situação em cima, remédio embaixo)
-   e barra de navegação mais compacta. */
-@media (max-width: 380px) {
-  .page { padding-left: 0.75rem; padding-right: 0.75rem; }
-  .content > .stack { padding: 1rem 0.75rem 0; }
-  /* Faixas de ponta a ponta acompanham a margem menor. */
-  .hero, .brand { margin-left: -0.75rem; margin-right: -0.75rem; }
+/* A lista de doses mede a própria largura (não a da tela): na coluna estreita (celular
+   pequeno, fonte do sistema grande, coluna ao lado do resumo), a dose vira duas linhas:
+   horário e situação em cima, o remédio embaixo com a largura toda. Medido em rem, a
+   fonte maior do sistema também conta. */
+.today-list { container: lista / inline-size; }
+@container lista (max-width: 22rem) {
   .dose { grid-template-columns: 1fr auto; row-gap: 0.35rem; }
   .dose-time { grid-column: 1; grid-row: 1; }
   .dose-side { grid-column: 2; grid-row: 1; }
   .dose-main { grid-column: 1 / -1; grid-row: 2; }
   .week-dose { display: grid; grid-template-columns: 1fr auto; row-gap: 0.2rem; }
   .week-dose .dose-main { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Telas estreitas (ex.: 360 px com fonte do sistema maior, que o Chrome amplia):
+   menos margem e barra de navegação mais compacta. */
+@media (max-width: 380px) {
+  .page { padding-left: 0.75rem; padding-right: 0.75rem; }
+  .content > .stack { padding: 1rem 0.75rem 0; }
+  /* Faixas de ponta a ponta acompanham a margem menor. */
+  .hero, .brand { margin-left: -0.75rem; margin-right: -0.75rem; }
   /* Rótulo em cima, valor embaixo (as duas colunas ficavam estreitas demais). */
   .facts:not(.card) { grid-template-columns: 1fr; row-gap: 0; }
   .facts:not(.card) dd { margin-bottom: 0.5rem; }
@@ -777,16 +784,22 @@ h2.eyebrow { margin: 0; }
   }
   .page-wide .treatment-group > .group-head, .page-wide .treatment-group > .prescription-card { grid-column: 1 / -1; margin-bottom: 0; }
   .page-wide .treatment-group > ul.cards { display: contents; }
+}
+/* Hoje em duas colunas só quando cabem as duas: resumo com 18 rem e lista com 26 rem ou
+   mais. Mede o espaço do conteúdo (sem a barra lateral) em rem: com a fonte do sistema
+   maior, a tela volta a ter uma coluna em vez de espremer a lista. */
+.content { container: conteudo / inline-size; }
+@container conteudo (min-width: 46rem) {
   .page-today {
-    display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); column-gap: 1.5rem; align-items: start;
+    display: grid; grid-template-columns: minmax(18rem, 23rem) minmax(0, 1fr); column-gap: 1.5rem; align-items: start;
     padding-top: calc(1.25rem + env(safe-area-inset-top));
   }
   /* O topo vira um cartão da coluna da esquerda (no celular ele vai de ponta a ponta). */
   .page-today .hero { margin: 0; border-radius: var(--radius); padding-top: 1.1rem; }
   .page-today .hero-with-card { padding-bottom: 4.25rem; }
   .today-list > .chips:first-child { padding-top: 0; }
-}
-/* Com altura de sobra, o resumo do dia acompanha a rolagem da lista. */
-@media (min-width: 1024px) and (min-height: 700px) {
-  .today-summary { position: sticky; top: calc(1.25rem + env(safe-area-inset-top)); }
+  /* Com altura de sobra, o resumo do dia acompanha a rolagem da lista. */
+  @media (min-height: 700px) {
+    .today-summary { position: sticky; top: calc(1.25rem + env(safe-area-inset-top)); }
+  }
 }
