@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { OccurrenceView } from "../api/types";
 import { formatTime } from "../lib/time";
-import { EASE_SPRING, hold, reducedMotion, Velocity } from "../lib/gesture";
+import { EASE_OUT, EASE_SPRING, hold, reducedMotion, Velocity } from "../lib/gesture";
 import { haptic, toast } from "../lib/toast";
 import { useFamily, useSession } from "../session";
 import { discard, pendingFor, submitReport } from "../sync/outbox";
@@ -138,7 +138,7 @@ export function OnTimeDialog({ occurrence, who, now = false, onClose }: {
       // Sai na velocidade em que o dedo soltou (no mínimo a saída normal).
       const rest = dialog.offsetHeight - d.dy;
       const ms = Math.round(Math.min(EXIT_MS * 1.5, Math.max(80, rest / Math.max(velocity, 1))));
-      dialog.style.transition = `transform ${ms}ms ease-out`;
+      dialog.style.transition = `transform ${ms}ms ${EASE_OUT}`;
       place(dialog, dialog.offsetHeight);
       window.setTimeout(() => dialog.close(), ms);
       return;

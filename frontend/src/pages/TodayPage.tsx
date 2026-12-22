@@ -151,7 +151,13 @@ export function TodayPage() {
     const by = entering.current;
     entering.current = null;
     const area = swipeArea.current;
-    if (!by || !area || reducedMotion()) return;
+    if (!by || !area) return;
+    if (reducedMotion()) {
+      // Sem deslocamento: só um fade curto mostra que o conteúdo é outro.
+      area.getAnimations().forEach((a) => a.cancel());
+      area.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 150, easing: EASE_OUT });
+      return;
+    }
     const running = area.getAnimations().length > 0;
     const caught = hold(area);
     const from = running ? { x: by * Math.abs(caught.x), opacity: caught.opacity } : { x: by * 40, opacity: 0 };

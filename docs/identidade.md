@@ -93,7 +93,7 @@ confirma o que a pessoa fez, nunca atrasa nem enfeita.
   `linear` nem `ease-in` na entrada. Só `transform` e `opacity`.
 - **Confirmação de dose:** o diálogo entra crescendo de 0,96 (200 ms) e sai em
   150 ms; no celular (até 600 px) é um painel de baixo, que sobe da borda
-  (250 ms) e desce ao fechar. Ao confirmar, um aviso curto no rodapé diz o que aconteceu ("Dose de
+  (300 ms, `--ease-drawer`) e desce ao fechar. Ao confirmar, um aviso curto no rodapé diz o que aconteceu ("Dose de
   Gabriel registrada às 08:00 · Corrigir", ou "guardada neste aparelho" sem
   conexão), por 5 s, com vibração curta onde o aparelho permite.
 - **Mudança de estado:** o selo da dose e o anel do dia animam só quando mudam
@@ -118,9 +118,12 @@ confirma o que a pessoa fez, nunca atrasa nem enfeita.
   o recorte anima, e o texto nunca passa por cores sem contraste
   (`hooks/useActiveClip.ts`).
 - **Sem animação** na troca de telas e em ações repetidas (digitar, rolar).
-- **Reduzir movimento:** com a preferência do sistema ligada, tudo é
-  instantâneo; o retorno de cor continua. Arrastar continua seguindo o dedo
-  (quem move é a pessoa); só a volta e as entradas deixam de animar.
+- **Curvas:** `--ease-out` para o que entra e sai (nunca `ease-in` em
+  interface); `--ease-in-out` para o indicador que desliza entre opções (movimento
+  dentro da tela); `--ease-drawer` para a folha presa à borda (300 ms).
+- **Reduzir movimento:** com a preferência do sistema ligada, nada se desloca,
+  cresce ou pulsa; o que aparece e some (diálogo, aviso, dia novo) faz só um
+  fade curto. Arrastar continua seguindo o dedo (quem move é a pessoa).
 
 ## Celular (parecer app instalado)
 
