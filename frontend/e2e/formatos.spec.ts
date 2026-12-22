@@ -4,7 +4,8 @@ import { activate, localTime, newUser, run } from "./helpers";
 // Qualquer tamanho e formato de tela: sem rolagem para o lado, e a navegação nunca cobre
 // o que dá para tocar. Em tela larga ou baixa (celular deitado, tablet, computador), a
 // navegação vai para a lateral e a tela Hoje fica em duas colunas quando há espaço.
-const SIZES: { name: string; width: number; height: number; rail: boolean; columns: boolean }[] = [
+// `font`: fonte do sistema maior (o Chrome do Android aumenta a fonte da página).
+const SIZES: { name: string; width: number; height: number; rail: boolean; columns: boolean; font?: number }[] = [
   { name: "celular pequeno", width: 320, height: 568, rail: false, columns: false },
   { name: "celular", width: 390, height: 844, rail: false, columns: false },
   { name: "celular pequeno deitado", width: 568, height: 320, rail: true, columns: false },
@@ -13,6 +14,9 @@ const SIZES: { name: string; width: number; height: number; rail: boolean; colum
   { name: "tablet em pé", width: 800, height: 1280, rail: true, columns: false },
   { name: "tablet deitado", width: 1138, height: 570, rail: true, columns: true },
   { name: "computador", width: 1440, height: 900, rail: true, columns: true },
+  // Com a fonte grande, as duas colunas espremeriam a lista: volta a ser uma coluna.
+  { name: "celular deitado, fonte grande", width: 844, height: 390, rail: true, columns: false, font: 1.3 },
+  { name: "celular, fonte grande", width: 360, height: 780, rail: false, columns: false, font: 1.3 },
 ];
 
 test("formatos de tela: sem rolagem lateral, navegação no lugar certo e nada coberto", async ({ browser }) => {
@@ -26,7 +30,8 @@ test("formatos de tela: sem rolagem lateral, navegação no lugar certo e nada c
   await p.getByRole("link", { name: "Tratamentos" }).click();
   await p.getByRole("link", { name: "Novo tratamento" }).click();
   await p.getByRole("combobox", { name: "Pessoa" }).selectOption({ label: "Gabriel" });
-  await p.getByLabel("Medicamento").fill("Acetilcisteína");
+  // Nome comprido: não pode virar uma coluna de sílabas quando a lista fica estreita.
+  await p.getByLabel("Medicamento").fill("Losartana potássica 50 mg + hidroclorotiazida");
   await p.getByLabel("Dose conforme a prescrição").fill("5 ml");
   await p.getByLabel("Horário 1", { exact: true }).fill(localTime(-30));
   await p.getByRole("button", { name: "Conferir" }).click();
@@ -35,11 +40,15 @@ test("formatos de tela: sem rolagem lateral, navegação no lugar certo e nada c
   await expect(p.getByText("Ativo", { exact: true })).toBeVisible();
   await p.getByRole("link", { name: "Hoje", exact: true }).click();
   await expect(p.locator(".next-dose")).toBeVisible();
+  await expect(p.locator(".today-list .dose-main strong").first()).toBeVisible();
 
   for (const s of SIZES) {
     await p.setViewportSize({ width: s.width, height: s.height });
+    await p.evaluate((f) => { document.documentElement.style.fontSize = f ? `${f * 100}%` : ""; }, s.font);
     await p.waitForTimeout(300);
     const r = await p.evaluate(() => {
+      const names = Array.from(document.querySelectorAll(".today-list .dose-main strong"))
+        .map((el) => el.getBoundingClientRect().width);
       const nav = document.querySelector(".tabbar")!.getBoundingClientRect();
       const summary = document.querySelector(".today-summary")!.getBoundingClientRect();
       const list = document.querySelector(".today-list")!.getBoundingClientRect();
@@ -56,14 +65,37 @@ test("formatos de tela: sem rolagem lateral, navegação no lugar certo e nada c
         rail: nav.height > nav.width,
         columns: list.left >= summary.right,
         covered,
+        narrowestName: names.length ? Math.min(...names) : -1,
       };
     });
     expect(r.sideways, `${s.name}: rolagem lateral`).toBe(false);
     expect(r.rail, `${s.name}: navegação na lateral`).toBe(s.rail);
     expect(r.columns, `${s.name}: Hoje em duas colunas`).toBe(s.columns);
+    // O nome do remédio tem largura para ser lido (antes, ao lado da situação na coluna estreita, ficava com ~60 px; um nome de 140 px quebra em poucas linhas).
+    expect(r.narrowestName, `${s.name}: largura do nome do remédio`).toBeGreaterThanOrEqual(140);
     // Com a barra de baixo, ela flutua sobre a rolagem (o fim da página tem espaço para ela);
     // na lateral, nada pode ficar embaixo.
     if (s.rail) expect(r.covered, `${s.name}: navegação cobre`).toEqual([]);
+
+    // Deitado, o "Dada no horário" abre no centro (o painel de baixo, da largura toda, é só em pé).
+    if (s.width > s.height) {
+      await p.locator(".dose-quick button").first().click();
+      const dialog = p.locator(".confirm-dialog[open]");
+      await expect(dialog).toBeVisible();
+      const d = await dialog.boundingBox();
+      expect(d!.width, `${s.name}: diálogo no centro, não da largura toda`).toBeLessThan(s.width - 40);
+      await p.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+    }
+
+    // Semana: a mesma regra para as doses de cada dia.
+    await p.getByRole("radio", { name: "Semana" }).click();
+    await expect(p.locator(".week-dose").first()).toBeVisible();
+    const week = await p.evaluate(() =>
+      Math.min(...Array.from(document.querySelectorAll(".week-dose .dose-main strong")).map((el) => el.getBoundingClientRect().width)));
+    expect(week, `${s.name}: largura do nome do remédio na semana`).toBeGreaterThanOrEqual(140);
+    await p.getByRole("radio", { name: "Dia" }).click();
+    await expect(p.locator(".today-list .dose-main strong").first()).toBeVisible();
   }
   await ana.context.close();
 });

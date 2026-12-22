@@ -147,7 +147,7 @@ tipo de aparelho:
 | --- | --- | --- | --- |
 | Celular em pé, dobrável | barra flutuante embaixo | uma coluna | uma coluna |
 | Largura a partir de 768 px (tablet em pé) | barra na lateral esquerda | uma coluna | uma coluna |
-| A partir de 1024 px, ou deitado e baixo com 760 px (tablet deitado, computador, celular deitado) | lateral | duas colunas: resumo do dia à esquerda, doses à direita | grade de cartões |
+| A partir de 1024 px, ou deitado e baixo com 760 px (tablet deitado, computador, celular deitado) | lateral | duas colunas quando o conteúdo tem 46 rem ou mais (ver abaixo) | grade de cartões |
 | Deitado com até 600 px de altura | lateral | topo compacto | — |
 | Deitado com até 440 px de altura | lateral | sem a saudação; o sino vai para o lado do anel | — |
 
@@ -156,7 +156,23 @@ tipo de aparelho:
 - Formulários e detalhes continuam numa coluna de até 720 px (leitura
   confortável); só as listas (`.page-wide`) usam até 1180 px.
 - Com altura de sobra, o resumo do dia acompanha a rolagem das doses.
-- Conferido pelo e2e `formatos.spec.ts` em 8 formatos, de 320×568 a 1440×900.
+- **Hoje em duas colunas só quando as duas cabem.** A regra mede o espaço do
+  conteúdo (container query, sem a barra lateral) em rem: resumo com 18 rem e
+  lista com pelo menos 26 rem. Com a fonte do sistema maior, a tela volta a
+  ter uma coluna em vez de espremer a lista.
+- **A dose se reorganiza pela largura da lista, não da tela.** Com a lista
+  abaixo de 22 rem, a dose vira duas linhas: horário e situação em cima, o
+  nome do remédio embaixo com a largura toda. Antes, a situação ("Não
+  administrada") ao lado deixava o nome numa coluna de sílabas.
+- **Celular deitado:** a confirmação "Dada no horário" abre no centro (o
+  painel de baixo, da largura toda, é só em pé); o cabeçalho da dose põe o
+  ícone ao lado do nome; os botões de atalho mantêm o rótulo numa linha e,
+  sem lugar, um desce para baixo do outro; o selo da fila e o aviso respeitam
+  o recorte da câmera dos dois lados; com o teclado aberto (até 260 px de
+  altura) a barra lateral some enquanto se digita.
+- Conferido pelo e2e `formatos.spec.ts` em 10 formatos, de 320×568 a
+  1440×900, dois deles com a fonte 30% maior; em todos, o nome do remédio
+  tem pelo menos 140 px de largura, no Dia e na Semana.
 
 ## Estabilidade (nada pula ao carregar)
 
