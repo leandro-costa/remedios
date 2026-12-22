@@ -84,7 +84,9 @@ O app é aberto várias vezes ao dia, muitas vezes com pressa: o movimento só
 confirma o que a pessoa fez, nunca atrasa nem enfeita.
 
 - **Toque:** botões, chips e abas encolhem de leve ao toque (`scale(0.97)`;
-  cartões e doses, `0.985`), em 150 ms. Sem o retângulo padrão do navegador.
+  cartões e doses, `0.985`), em 150 ms. Só o encolhimento anima: cores mudam
+  na hora (transição de cor faz a troca de tema passar por cores sem
+  contraste). Sem o retângulo padrão do navegador.
   Hover só com mouse (`hover: hover`), para não "grudar" no celular.
 - **Tempos e curva:** 150–250 ms, saída mais rápida que a entrada, sempre
   `ease-out` forte (`--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`). Nunca

@@ -73,9 +73,10 @@
 
 /* Toque: sem o retângulo padrão do navegador; o próprio elemento responde. */
 button, a, label, .chip, .tab { -webkit-tap-highlight-color: transparent; }
+/* Só o encolhimento anima: cores mudam na hora (com transição de cor, a troca de
+   tema claro/escuro "escorre" e passa por cores intermediárias sem contraste). */
 .btn, .chip, .round-btn, .tab, .icon-btn, .today-chip, .dose, .item, .card-link {
-  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) ease-out,
-    border-color var(--dur-press) ease-out, color var(--dur-press) ease-out;
+  transition: transform var(--dur-press) var(--ease-out);
 }
 .btn:active:not(:disabled), .round-btn:active, .chip:active, .tab:active, .icon-btn:active, .today-chip:active {
   transform: scale(0.97);
