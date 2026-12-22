@@ -38,6 +38,14 @@ tem o botão **Dada no horário** (no cartão "Próxima dose" e na lista). Ele
 abre uma confirmação com pessoa, medicamento, dose e horário; ao confirmar,
 registra a administração com o horário previsto, como qualquer registro de
 dose (offline, fica "Aguardando envio"). Se foi em outro horário, abra a dose.
+Depois de confirmar, um aviso no rodapé ("Dose de Ana registrada às 08:00.")
+traz o atalho **Corrigir**, que abre a dose; sem conexão, o aviso diz que a
+dose foi guardada no aparelho. No celular, a confirmação abre como folha
+inferior.
+
+**Trocar de dia:** na tela Hoje, deslizar o dedo para os lados (um gesto rápido
+ou um arrasto longo) vai para o dia anterior ou o seguinte; as
+setas continuam disponíveis.
 
 Ao ativar um tratamento que começou no passado, o app pergunta se as doses
 anteriores foram dadas, sem resposta marcada: registrar todas no horário

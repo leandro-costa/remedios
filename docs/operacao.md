@@ -1,4 +1,4 @@
-# Operação: cópias de segurança e restauração
+# Operação: cópias de segurança, restauração e atualização
 
 O banco guarda dados de saúde, inclusive de crianças (seção 12). Perder o
 histórico ou expor uma cópia são os dois riscos que este guia cobre.
@@ -54,6 +54,34 @@ Dois cuidados:
 - **Respostas guardadas para reenvio.** A tabela `client_operation` também
   volta ao momento da cópia. Uma operação feita depois da cópia é executada de
   novo ao ser reenviada, o que é o comportamento desejado.
+
+## Atualizar a instalação
+
+Na pasta da instalação, sempre com uma cópia antes:
+
+```bash
+scripts/backup.sh
+git pull --ff-only
+docker compose up -d --build
+docker compose ps                 # api e web "healthy"
+docker compose logs --tail 50 api # migrações aplicadas pelo Flyway
+```
+
+As migrações rodam ao subir a API. Se a API não subir depois de uma
+atualização, volte o código (`git checkout` da versão anterior) e restaure a
+cópia (veja acima): a versão anterior recusa um banco com migração que ela
+não conhece.
+
+**Uma cópia de desenvolvimento na mesma máquina não pode usar o mesmo nome de
+projeto do compose.** O `compose.yaml` fixa `name: remedios`; rodar
+`docker compose` em outra pasta com o mesmo arquivo recria os contêineres e
+usa o banco da instalação. Para desenvolver ou rodar testes ao lado da
+instalação, use outro nome e outras portas:
+
+```bash
+COMPOSE_PROJECT_NAME=remedios-dev WEB_PORT=8031 API_PORT=8011 POSTGRES_PORT=5433 \
+  docker compose up -d --build
+```
 
 ## Política proposta (decisão pendente)
 

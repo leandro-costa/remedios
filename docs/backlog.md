@@ -87,3 +87,21 @@ Hoje, tudo é digitado à mão.
 - Fase 4 (lembretes), para que a agenda sugerida já gere os avisos.
 - Política de privacidade e retenção (decisões em aberto 2 e 9 da
   especificação).
+
+## Ajustes de movimento que ficaram para depois
+
+**Origem:** proposta de melhorias de toque e movimento (dezembro de 2026). Os
+itens de 1 a 7 foram feitos (veja [`identidade.md`](identidade.md#movimento));
+estes ficaram de fora:
+
+- **Carregamento sem piscar:** mostrar o indicador de carregamento só depois
+  de uns 300 ms, ou um esqueleto com a forma da lista, para que a cópia
+  offline que chega rápido não pisque a tela.
+- **Avisos e fila suavizados:** o aviso "sem conexão" e o número de registros
+  aguardando envio entram e saem com um fade curto, em vez de aparecer de
+  repente.
+- **Fechar a folha arrastando:** no celular, a confirmação de dose (folha
+  inferior) também fecha ao ser arrastada para baixo, além do botão.
+
+Valem as regras da seção "Movimento": até 250 ms, só `transform` e
+`opacity`, e nada anima com "reduzir movimento" ativado.

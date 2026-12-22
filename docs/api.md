@@ -62,6 +62,13 @@ registro devolve `409 ID_IN_USE`.
 | 409 | `OPERATION_ID_IN_USE`, `NO_CONFLICT` | sincronização e conferência |
 | 422 | `INVALID_PROPOSAL` | conferência de conflito |
 | 422 | `DEVICE_NOT_REGISTERED`, `ADMINISTERED_AT_IN_FUTURE`, `OCCURRENCE_TOO_EARLY`, `NO_CHANGE`, `INVALID_RANGE` | registro e consulta de doses |
+| 422 | `RESERVED_ID`, `EVENTUAL_ONLY_AS_NEEDED` | receitas e uso eventual |
+| 422 | `INVALID_SUBSCRIPTION`, `SNOOZE_TOO_LONG` | notificações |
+| 503 | `PUSH_NOT_CONFIGURED` | notificações sem chaves VAPID |
+
+O app trata `408`, `429` e qualquer `5xx` (inclusive páginas de erro de um
+proxy, como a 523 do Cloudflare) como falta de conexão: a gravação fica na
+fila do aparelho e é reenviada com o mesmo `Idempotency-Key`.
 
 ## Conta
 
@@ -187,8 +194,11 @@ tomar sem receita em andamento (ex.: paracetamol se febre). Não precisa ser
 criada: o primeiro tratamento cadastrado com `prescriptionId` igual ao id da
 pessoa a cria. Só aceita `kind: "AS_NEEDED"` (outro tipo:
 `422 EVENTUAL_ONLY_AS_NEEDED`), mantém o título "Uso eventual" e não pode ser
-criada pelo `POST /prescriptions` (id igual ao de uma pessoa:
-`422 RESERVED_ID`). As demais receitas têm `kind: "REGULAR"`. Quando uma
+criada pelo `POST /prescriptions` (id igual ao de qualquer pessoa cadastrada:
+`422 RESERVED_ID`). Um tratamento com `prescriptionId` igual ao id da pessoa
+recebe `409 ID_IN_USE` se esse id já for de outra receita (de outra pessoa ou
+de outra família). Receita, pessoa e tratamento são sempre da mesma família,
+o que o banco também garante. As demais receitas têm `kind: "REGULAR"`. Quando uma
 receita ativa da pessoa tem o mesmo medicamento de um item do uso eventual, o
 app esconde o item do uso eventual e vale o da receita; ao encerrar uma
 receita, o app pergunta se os itens "se necessário" dela continuam no uso
@@ -411,7 +421,7 @@ conferências e lembretes avulsos "para todos".
 | Método | Rota | Descrição |
 | --- | --- | --- |
 | GET | `/api/push/config` | `{enabled, publicKey}`: chave VAPID para o navegador se inscrever |
-| PUT | `/api/me/devices/{d}/push` | `{endpoint, p256dh, auth, timezone}`: inscrição deste aparelho (HTTPS); substitui a anterior |
+| PUT | `/api/me/devices/{d}/push` | `{endpoint, p256dh, auth, timezone}`: inscrição deste aparelho; substitui a anterior. O `endpoint` precisa ser HTTPS, na porta padrão, de um serviço de push conhecido (`remedios.push.allowed-hosts`); senão, `422 INVALID_SUBSCRIPTION` |
 | DELETE | `/api/me/devices/{d}/push` | desativa as notificações do aparelho |
 | POST | `/api/me/push/test?deviceId=` | envia um aviso de teste a todos os aparelhos do usuário, ou só a `deviceId`: `{sent, failed}` |
 | POST | `/api/families/{f}/occurrences/{o}/claim` | "estou cuidando desta dose" (20 min); `409 ALREADY_CLAIMED` se outra pessoa já está |

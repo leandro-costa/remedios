@@ -16,7 +16,7 @@ calcula nem ajusta doses e não presume que um medicamento foi administrado.
 - Notificações (lembretes e avisos): [`docs/notificacoes.md`](docs/notificacoes.md)
 - Qualidade (fase 5): [`docs/qualidade.md`](docs/qualidade.md)
 - Segurança e privacidade: [`docs/seguranca.md`](docs/seguranca.md)
-- Operação (backup e restauração): [`docs/operacao.md`](docs/operacao.md)
+- Operação (backup, restauração e atualização): [`docs/operacao.md`](docs/operacao.md)
 - Demandas futuras: [`docs/backlog.md`](docs/backlog.md)
 
 ## Arquitetura
@@ -84,9 +84,21 @@ flowchart LR
   - [x] acessibilidade: WCAG 2.2 AA verificada automaticamente nas telas principais, temas claro e escuro
   - [ ] decisões pendentes antes da produção: exclusão de conta, retenção e LGPD ([`docs/seguranca.md`](docs/seguranca.md))
 
+- [x] **Sensação de toque e movimento** ([`docs/identidade.md`](docs/identidade.md#movimento))
+  - [x] resposta ao toque em todos os botões, animações curtas com curva única e respeito a "reduzir movimento"
+  - [x] aviso após "Dada no horário" com atalho **Corrigir**; vibração curta no celular
+  - [x] confirmação como folha inferior no celular; deslizar para trocar de dia na tela Hoje
+  - [x] indicador deslizante na barra de abas, nas pessoas e na troca Dia/Semana/Mês
+- [x] **Revisão de robustez**
+  - [x] erro 5xx, 408 e 429 tratados como "sem conexão": o registro fica na fila e o app segue com a cópia offline
+  - [x] dose dada antes do horário não reaparece após mudar a agenda ou suspender e reativar
+  - [x] receita sempre da mesma família da pessoa (migração V16); id de pessoa reservado ao uso eventual
+  - [x] notificações só para serviços de push conhecidos, com tempo-limite e envio em paralelo
+
 ### Demandas futuras
 
 - [ ] Foto da receita → sugestão de cadastro dos medicamentos e da agenda, sempre conferida pelo responsável ([`docs/backlog.md`](docs/backlog.md))
+- [ ] Ajustes de movimento: carregamento sem piscar, avisos com fade, fechar a confirmação arrastando ([`docs/backlog.md`](docs/backlog.md#ajustes-de-movimento-que-ficaram-para-depois))
 
 ## Estrutura
 
@@ -94,6 +106,9 @@ flowchart LR
 compose.yaml              ambiente completo (banco, API, app, testes)
 frontend/                 PWA (React + Vite), Dockerfile com nginx
   src/pages/              telas
+  src/components/         componentes compartilhados (avisos, anel de progresso, confirmações)
+  src/hooks/              leituras com cópia offline (useCached), conexão, fila, indicador deslizante
+  src/lib/                consultas, rótulos, horários, avisos (toast)
   src/sync/               fila offline e registro do aparelho
   src/db/                 IndexedDB (cópia offline e fila)
   e2e/                    testes de ponta a ponta (Playwright)
@@ -131,7 +146,8 @@ atualizações toda semana.
 | Maven | 3.10.0 (via `./mvnw`) |
 | Node.js | 26.12.1 |
 | nginx | 1.30.6 |
-| React / Vite / TypeScript | 19.3.1 / 8.3.5 / 7.0.2 |
+| React / React Router / Vite / TypeScript | 19.3.1 / 8.5.5 / 8.3.5 / 7.0.2 |
+| Dexie (IndexedDB) | 4.4.7 |
 
 O build recusa JDK anterior ao 27 e Maven anterior ao 3.10 (maven-enforcer).
 
