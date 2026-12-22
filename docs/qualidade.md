@@ -6,7 +6,10 @@ verificado. Todos os testes automáticos rodam no CI a cada mudança.
 | Item | Como é verificado |
 | --- | --- |
 | Concorrência | `ConcurrencyTest`: rajadas de 8 pedidos liberados no mesmo instante (veja abaixo) |
-| Aparelhos offline | e2e `offline.spec.ts`, `conflito-tratamento.spec.ts`, `fluxo.spec.ts` e `saude.spec.ts`; unitários da fila (`outbox.test.ts`, `mutations.test.ts`) |
+| Aparelhos offline | e2e `offline.spec.ts`, `conflito-tratamento.spec.ts`, `fluxo.spec.ts` e `saude.spec.ts`; unitários da fila (`outbox.test.ts`, `mutations.test.ts`) e do cliente da API (`client.test.ts`: `5xx`, `408`, `429` e resposta que não é JSON contam como falta de conexão) |
+| Agenda e receitas | `TreatmentScheduleChangeTest` (dose dada antes do horário não reaparece após mudar a agenda ou suspender e reativar), `EventualUseTest` (id de pessoa reservado ao uso eventual, receita sempre da mesma família) |
+| Notificações e catálogo | `PushEndpointTest` (só serviços de push conhecidos, HTTPS e porta padrão), `AnvisaCsvTest` (campos entre aspas com quebra de linha) |
+| Movimento e gestos | unitários `toast.test.ts`; e2e `dada-no-horario.spec.ts` (aviso com **Corrigir**, online e offline) e `agenda-semana-mes.spec.ts` (deslizar devagar não troca o dia; rápido troca) |
 | Restauração de backup | `scripts/restore-test.sh` no CI, com os dados criados pelo e2e ([`operacao.md`](operacao.md)) |
 | Privacidade e segurança | `SecurityTest` (matriz de autorização de todas as rotas), `ExportTest`, cabeçalhos e política de conteúdo no e2e `qualidade.spec.ts`, `npm audit` no CI ([`seguranca.md`](seguranca.md)) |
 | Acessibilidade e usabilidade | e2e `qualidade.spec.ts`: axe com as regras WCAG 2.1 A/AA e 2.2 AA em 15 telas, nos temas claro e escuro, mais o foco visível pelo teclado |
