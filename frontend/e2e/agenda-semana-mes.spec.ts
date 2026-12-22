@@ -14,6 +14,22 @@ async function swipe(p: Page, direction: "left" | "right", times = 1) {
   }, [direction, times] as const);
 }
 
+/**
+ * Arraste curto (40 px) com o dedo se movendo: lento (`ms` entre tocar e soltar)
+ * não troca o dia e a lista volta; rápido troca mesmo curto (pela velocidade).
+ */
+async function shortSwipe(p: Page, ms: number) {
+  await p.evaluate(async (wait) => {
+    const el = document.querySelector(".page-today")!;
+    const at = (x: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: 400 });
+    el.dispatchEvent(new TouchEvent("touchstart", { touches: [at(300)], changedTouches: [at(300)], bubbles: true }));
+    el.dispatchEvent(new TouchEvent("touchmove", { touches: [at(275)], changedTouches: [at(275)], bubbles: true }));
+    el.dispatchEvent(new TouchEvent("touchmove", { touches: [at(260)], changedTouches: [at(260)], bubbles: true }));
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    el.dispatchEvent(new TouchEvent("touchend", { touches: [], changedTouches: [at(260)], bubbles: true }));
+  }, ms);
+}
+
 test("agenda: arrastar muda o dia, atalho para hoje, semana e mês", async ({ browser }) => {
   const H = localTime(-60);
   const ana = await newUser(browser, `Ana AG ${run}`);
@@ -43,6 +59,14 @@ test("agenda: arrastar muda o dia, atalho para hoje, semana e mês", async ({ br
   // Dois arrastes seguidos, antes de a tela atualizar: cada um conta.
   await swipe(p, "right", 2);
   await expect(p.getByRole("heading", { name: "Ontem" })).toBeVisible();
+  await p.getByRole("button", { name: "Voltar para hoje" }).click();
+  await expect(p.getByRole("heading", { name: "Hoje" })).toBeVisible();
+  // A lista segue o dedo: curto e lento não troca (volta ao lugar); curto e rápido troca.
+  await shortSwipe(p, 400);
+  await expect(p.getByRole("heading", { name: "Hoje" })).toBeVisible();
+  await expect(p.locator(".swipe-area")).not.toHaveAttribute("style", /translateX\(-/);
+  await shortSwipe(p, 0);
+  await expect(p.getByRole("heading", { name: "Amanhã" })).toBeVisible();
   await p.getByRole("button", { name: "Voltar para hoje" }).click();
   await expect(p.getByRole("heading", { name: "Hoje" })).toBeVisible();
 

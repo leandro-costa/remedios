@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { api } from "../api/client";
 import type { OccurrenceView, PersonView, TreatmentConflictView, TreatmentView } from "../api/types";
@@ -12,6 +12,7 @@ import { canRecordNow, canRecordOnTime, OnTimeDialog } from "../components/OnTim
 import { ProgressRing } from "../components/ProgressRing";
 import { StatusBadge } from "../components/StatusBadge";
 import { SyncStatus } from "../components/SyncStatus";
+import { useActiveClip } from "../hooks/useActiveClip";
 import { useCached } from "../hooks/useCached";
 import { ALL, recall, remember, resolvePerson, shownPerson } from "../lib/remember";
 import { OverdueDoses } from "../components/OverdueDoses";
@@ -23,6 +24,17 @@ import { addDays, formatDay, formatLongDay, formatTime, greeting, sameDay, start
 import { useFamily, useSession } from "../session";
 
 /** Tela inicial (seção 7.1): doses do dia, por pessoa. */
+const VIEWS = [["day", "Dia"], ["week", "Semana"], ["month", "Mês"]] as const;
+
+/** Curvas do arraste (docs/identidade.md, Movimento). */
+const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
+/** Volta ao lugar quando o arraste não completa: desacelera como uma mola. */
+const EASE_SPRING = "cubic-bezier(0.32, 0.72, 0, 1)";
+
+function reducedMotion(): boolean {
+  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 export function TodayPage() {
   const family = useFamily();
   const { me } = useSession();
@@ -54,29 +66,85 @@ export function TodayPage() {
     pending.current = next;
     setParams(next, { replace: true });
   };
+  /** Direção da última troca por arraste ou seta: o conteúdo novo entra por esse lado. */
+  const entering = useRef<1 | -1 | null>(null);
   /** Avança ou volta um dia (ou semana, ou mês) a partir do dia mais recente escolhido. */
   const step = (by: 1 | -1) => {
     const current = pending.current ?? params;
     const from = parseDay(current.get("dia")) ?? startOfDay(new Date());
     const cv = current.get("visao") ?? recall(family.id, "hoje").visao;
     const v: AgendaView = cv === "semana" ? "week" : cv === "mes" ? "month" : "day";
+    entering.current = by;
     update({ day: move(from, v, by) });
   };
-  // Arrastar para o lado muda de dia (ou de semana, ou de mês).
-  const touch = useRef<{ x: number; y: number } | null>(null);
+  // Arrastar para o lado muda de dia (ou de semana, ou de mês). A lista segue o
+  // dedo; ao soltar, troca se passou de 60 px ou se o gesto foi rápido (mesmo
+  // curto); senão volta ao lugar. A troca acontece na hora (arrastes seguidos
+  // contam cada um); o movimento é só visual.
+  const swipeArea = useRef<HTMLDivElement>(null);
+  const touch = useRef<{ x: number; y: number; t: number; axis: "x" | "y" | null; dx: number } | null>(null);
   const onTouchStart = (e: TouchEvent) => {
     // Faixas que rolam para o lado (filtros) não mudam o dia.
     touch.current = (e.target as HTMLElement).closest(".chips, .month, input, dialog") ? null
-      : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp, axis: null, dx: 0 };
+  };
+  const onTouchMove = (e: TouchEvent) => {
+    const start = touch.current;
+    const area = swipeArea.current;
+    if (!start || !area) return;
+    const dx = e.touches[0].clientX - start.x;
+    const dy = e.touches[0].clientY - start.y;
+    // Decide o eixo nos primeiros 10 px: na vertical, é rolagem e o arraste não age.
+    if (!start.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 10) {
+      start.axis = Math.abs(dx) > 1.5 * Math.abs(dy) ? "x" : "y";
+    }
+    if (start.axis !== "x" || reducedMotion()) return;
+    start.dx = dx;
+    area.getAnimations().forEach((a) => a.cancel());
+    area.style.transform = `translateX(${dx}px)`;
+    area.style.opacity = String(1 - Math.min(Math.abs(dx) / 500, 0.4));
   };
   const onTouchEnd = (e: TouchEvent) => {
     const start = touch.current;
     touch.current = null;
-    if (!start) return;
+    if (!start || start.axis === "y") return;
     const dx = e.changedTouches[0].clientX - start.x;
     const dy = e.changedTouches[0].clientY - start.y;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) step(dx < 0 ? 1 : -1);
+    const velocity = Math.abs(dx) / Math.max(1, e.timeStamp - start.t);
+    const horizontal = Math.abs(dx) > 2 * Math.abs(dy);
+    const commit = horizontal && (Math.abs(dx) > 60 || (velocity > 0.4 && Math.abs(dx) > 20));
+    if (commit) {
+      settle(null);
+      step(dx < 0 ? 1 : -1);
+    } else if (start.dx !== 0) {
+      settle(start.dx);
+    }
   };
+  /** Solta a lista: volta ao lugar com mola (de {@code from} px) ou só limpa (troca de dia). */
+  const settle = (from: number | null) => {
+    const area = swipeArea.current;
+    if (!area) return;
+    const opacity = area.style.opacity || "1";
+    area.style.transform = "";
+    area.style.opacity = "";
+    if (from !== null && !reducedMotion()) {
+      area.animate([{ transform: `translateX(${from}px)`, opacity }, { transform: "none", opacity: 1 }],
+        { duration: 300, easing: EASE_SPRING });
+    }
+  };
+  // O conteúdo do novo dia entra pelo lado do gesto (ou da seta), antes de a tela ser pintada.
+  useLayoutEffect(() => {
+    const by = entering.current;
+    entering.current = null;
+    const area = swipeArea.current;
+    if (!by || !area || reducedMotion()) return;
+    area.getAnimations().forEach((a) => a.cancel());
+    area.animate([{ transform: `translateX(${by * 40}px)`, opacity: 0 }, { transform: "none", opacity: 1 }],
+      { duration: 200, easing: EASE_OUT });
+  }, [dayKey(day), view]);
+  const viewSwitch = useRef<HTMLDivElement>(null);
+  const viewLayer = useRef<HTMLDivElement>(null);
+  useActiveClip(viewSwitch, viewLayer, "[aria-checked='true']", "0px");
   const [onTime, setOnTime] = useState<{ occurrence: OccurrenceView; now: boolean } | null>(null);
 
   const agendaQuery = queries.agenda(family.id, day);
@@ -144,7 +212,8 @@ export function TodayPage() {
   const firstName = (me?.displayName ?? "").split(" ")[0];
 
   return (
-    <div className="page page-today" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <div className="page page-today" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
+      onTouchCancel={() => { const start = touch.current; touch.current = null; if (start?.dx) settle(start.dx); }}>
       <section className={`hero ${next && view === "day" ? "hero-with-card" : ""}`}>
         <div className="hero-hello">
           {me && <Avatar name={me.displayName} id={me.id} size={44} />}
@@ -173,11 +242,14 @@ export function TodayPage() {
           </div>
           {view === "day" && counted.length > 0 && <ProgressRing done={given} total={counted.length} />}
         </div>
-        <div className="segmented view-switch" role="radiogroup" aria-label="Visão">
-          {(["day", "week", "month"] as const).map((v) => (
+        <div ref={viewSwitch} className="segmented view-switch has-clip" role="radiogroup" aria-label="Visão">
+          {VIEWS.map(([v, label]) => (
             <button key={v} type="button" role="radio" aria-checked={view === v} className={view === v ? "on" : ""}
-              onClick={() => update({ view: v })}>{v === "day" ? "Dia" : v === "week" ? "Semana" : "Mês"}</button>
+              onClick={() => update({ view: v })}>{label}</button>
           ))}
+          <div ref={viewLayer} className="active-clip segmented-clip" aria-hidden="true">
+            {VIEWS.map(([v, label]) => <span key={v} className="on" data-label={label} />)}
+          </div>
         </div>
       </section>
       {next && view === "day" && (
@@ -238,6 +310,7 @@ export function TodayPage() {
         ))}
       </ChipRow>
 
+      <div ref={swipeArea} className="swipe-area">
       {view !== "day" && (
         <AgendaRange view={view} day={day} personId={personId} queued={new Set(queued.keys())} who={who}
           onOpenDay={(d) => update({ day: startOfDay(d), view: "day" })} />
@@ -308,6 +381,7 @@ export function TodayPage() {
       )}
         </>
       )}
+      </div>
       {onTime && <OnTimeDialog occurrence={onTime.occurrence} now={onTime.now} who={who(onTime.occurrence)} onClose={() => setOnTime(null)} />}
     </div>
   );
