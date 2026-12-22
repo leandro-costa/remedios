@@ -77,3 +77,26 @@ mesmo endereço (`font-src 'self'`). Títulos em 800, botões em 700.
   60px.
 - **Tema escuro:** o item selecionado (filtros) fica em menta, porque a tinta
   quase some no fundo escuro.
+
+## Movimento
+
+O app é aberto várias vezes ao dia, muitas vezes com pressa: o movimento só
+confirma o que a pessoa fez, nunca atrasa nem enfeita.
+
+- **Toque:** botões, chips e abas encolhem de leve ao toque (`scale(0.97)`;
+  cartões e doses, `0.985`), em 150 ms. Só o encolhimento anima: cores mudam
+  na hora (transição de cor faz a troca de tema passar por cores sem
+  contraste). Sem o retângulo padrão do navegador.
+  Hover só com mouse (`hover: hover`), para não "grudar" no celular.
+- **Tempos e curva:** 150–250 ms, saída mais rápida que a entrada, sempre
+  `ease-out` forte (`--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`). Nunca
+  `linear` nem `ease-in` na entrada. Só `transform` e `opacity`.
+- **Confirmação de dose:** o diálogo entra crescendo de 0,96 (200 ms) e sai em
+  150 ms. Ao confirmar, um aviso curto no rodapé diz o que aconteceu ("Dose de
+  Gabriel registrada às 08:00 · Corrigir", ou "guardada neste aparelho" sem
+  conexão), por 5 s, com vibração curta onde o aparelho permite.
+- **Mudança de estado:** o selo da dose e o anel do dia animam só quando mudam
+  com a tela aberta, nunca ao abrir. Ao completar o dia, o anel pulsa uma vez.
+- **Sem animação** na troca de telas e em ações repetidas (digitar, rolar).
+- **Reduzir movimento:** com a preferência do sistema ligada, tudo é
+  instantâneo; o retorno de cor continua.
