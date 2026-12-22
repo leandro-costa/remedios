@@ -222,6 +222,9 @@ public class ScheduleService {
             return 0;
         }
         List<OccurrenceSlots.Slot> slots = OccurrenceSlots.between(fromStored(s.rule), t.startAt, from, to);
+        // Uma nova versão da agenda não repete um horário que já tem dose válida
+        // do tratamento (ex.: dada antes da hora e depois a agenda foi alterada,
+        // ou o tratamento foi suspenso e reativado): seria a mesma dose duas vezes.
         // Término por número de doses: só até completar o total. Canceladas não
         // contam; dadas, não dadas e em aberto contam (dose perdida não é reposta).
         Instant now = Instant.now();
@@ -233,8 +236,11 @@ public class ScheduleService {
             created += em.createNativeQuery("""
                     INSERT INTO dose_occurrence (id, family_id, treatment_id, schedule_id, slot_key, scheduled_at,
                                                  schedule_version, status, version, created_at, updated_at)
-                    VALUES (:id, :family, :treatment, :schedule, :key, :at, :scheduleVersion, 'SCHEDULED', 1,
-                            :now, :now)
+                    SELECT :id, :family, :treatment, :schedule, :key, :at, :scheduleVersion, 'SCHEDULED', 1,
+                           :now, :now
+                     WHERE NOT EXISTS (SELECT 1 FROM dose_occurrence o
+                                        WHERE o.treatment_id = :treatment AND o.scheduled_at = :at
+                                          AND o.status <> 'CANCELLED')
                     ON CONFLICT (schedule_id, slot_key) DO NOTHING
                     """)
                     .setParameter("id", UUID.randomUUID())
@@ -261,7 +267,10 @@ public class ScheduleService {
         if (t.doseCount == null || t.status != Treatment.Status.ACTIVE) {
             return 0;
         }
+        // Com bloqueio da linha, como no job do horizonte (extend): os dois não
+        // calculam o restante do total ao mesmo tempo.
         TreatmentSchedule s = TreatmentSchedule.<TreatmentSchedule>find("treatmentId = ?1 and validUntil is null", t.id)
+                .withLock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
                 .firstResult();
         if (s == null) {
             return 0;

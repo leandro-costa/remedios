@@ -258,6 +258,11 @@ São parâmetros operacionais, não orientação clínica.
   Antes, uma alteração com vigência anterior ao início de outra ainda não
   iniciada deixava doses em duplicidade; a migração V8 cancelou as que já
   existiam (só doses em aberto de versões substituídas).
+  A nova versão também **não repete um horário que já tem dose válida** do
+  tratamento (dada, não dada, em aberto ou em conferência). Sem isso, uma dose
+  dada antes da hora (até 6 h) voltava em aberto, com lembrete, quando a agenda
+  era alterada ou o tratamento suspenso e reativado. Um horário que muda (ex.:
+  20:00 → 20:30) é outra dose e é gerado normalmente.
 - **Horizonte de 14 dias** (decisão em aberto 3), estendido por um job a cada
   hora e idempotente (`UNIQUE(schedule_id, slot_key)` + `ON CONFLICT DO
   NOTHING`). Configurável em `remedios.schedule.horizon`.
