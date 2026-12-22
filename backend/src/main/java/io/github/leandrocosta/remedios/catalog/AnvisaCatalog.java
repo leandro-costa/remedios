@@ -25,6 +25,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
@@ -49,6 +53,9 @@ public class AnvisaCatalog {
     private final EntityManager em;
     private final Optional<String> url;
     private final Duration refresh;
+    /** Prazo para baixar o arquivo inteiro. */
+    static final Duration DOWNLOAD_LIMIT = Duration.ofMinutes(15);
+
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20))
             .followRedirects(HttpClient.Redirect.NORMAL).build();
 
@@ -102,14 +109,31 @@ public class AnvisaCatalog {
                 products = parse(in);
             }
         } else {
-            HttpResponse<InputStream> response = http.send(HttpRequest.newBuilder(URI.create(source))
-                    .timeout(Duration.ofMinutes(5)).GET().build(), HttpResponse.BodyHandlers.ofInputStream());
-            if (response.statusCode() != 200) {
-                response.body().close();
-                throw new IOException("HTTP " + response.statusCode());
-            }
-            try (InputStream in = response.body()) {
-                products = parse(in);
+            // Baixa para um arquivo temporário com prazo para o download inteiro:
+            // o timeout do pedido só vale até os cabeçalhos, e uma leitura
+            // travada no meio prenderia o job (e o catálogo nunca se atualizaria).
+            Path file = Files.createTempFile("anvisa-", ".csv");
+            try {
+                CompletableFuture<HttpResponse<Path>> download = http.sendAsync(
+                        HttpRequest.newBuilder(URI.create(source)).timeout(Duration.ofMinutes(2)).GET().build(),
+                        HttpResponse.BodyHandlers.ofFile(file));
+                HttpResponse<Path> response;
+                try {
+                    response = download.get(DOWNLOAD_LIMIT.toSeconds(), TimeUnit.SECONDS);
+                } catch (TimeoutException e) {
+                    download.cancel(true);
+                    throw new IOException("Download não terminou em " + DOWNLOAD_LIMIT, e);
+                } catch (ExecutionException e) {
+                    throw e.getCause() instanceof IOException io ? io : new IOException(e.getCause());
+                }
+                if (response.statusCode() != 200) {
+                    throw new IOException("HTTP " + response.statusCode());
+                }
+                try (InputStream in = Files.newInputStream(file)) {
+                    products = parse(in);
+                }
+            } finally {
+                Files.deleteIfExists(file);
             }
         }
         if (products.isEmpty()) {
@@ -174,7 +198,7 @@ public class AnvisaCatalog {
         }
         Map<String, Product> unique = new TreeMap<>();
         String line;
-        while ((line = reader.readLine()) != null) {
+        while ((line = record(reader)) != null) {
             List<String> f = fields(line);
             if (f.size() <= Math.max(name, Math.max(status, substances)) || !"Ativo".equals(f.get(status))) {
                 continue;
@@ -194,7 +218,26 @@ public class AnvisaCatalog {
         return new ArrayList<>(unique.values());
     }
 
-    /** Campos de uma linha separada por ";" com aspas duplas opcionais. */
+    /**
+     * Próximo registro do CSV: um campo entre aspas pode ter quebra de linha,
+     * e o registro continua na linha seguinte até as aspas fecharem.
+     */
+    static String record(BufferedReader reader) throws IOException {
+        String line = reader.readLine();
+        if (line == null) {
+            return null;
+        }
+        StringBuilder record = new StringBuilder(line);
+        // Aspas escapadas ("") contam duas vezes: só a contagem ímpar deixa um campo aberto.
+        long quotes = line.chars().filter(c -> c == '"').count();
+        while (quotes % 2 == 1 && (line = reader.readLine()) != null) {
+            record.append('\n').append(line);
+            quotes += line.chars().filter(c -> c == '"').count();
+        }
+        return record.toString();
+    }
+
+    /** Campos de um registro separado por ";" com aspas duplas opcionais. */
     static List<String> fields(String line) {
         List<String> out = new ArrayList<>();
         if (line == null) {
