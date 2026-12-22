@@ -47,6 +47,20 @@ test("tela estreita: botões dentro dos cartões e sem rolagem lateral", async (
   }));
   expect(bar.position).toBe("fixed");
   expect(bar.gap).toBeLessThan(40);
+  // O destaque deslizante coincide ao pixel com a aba marcada (camada e fila com o mesmo espaçamento).
+  for (const tab of ["Tratamentos", "Família", "Hoje"]) {
+    await p.getByRole("link", { name: tab, exact: true }).click();
+    await p.waitForTimeout(400);
+    const offset = await p.evaluate(() => {
+      const bar = document.querySelector(".tabbar")!;
+      const tabs = Array.from(bar.querySelectorAll(":scope > .tab"));
+      const i = tabs.findIndex((t) => t.classList.contains("active"));
+      const real = tabs[i].getBoundingClientRect();
+      const copy = bar.querySelectorAll(".tabbar-clip > .tab")[i].getBoundingClientRect();
+      return Math.max(Math.abs(real.left - copy.left), Math.abs(real.top - copy.top), Math.abs(real.width - copy.width));
+    });
+    expect(offset, tab).toBeLessThan(1);
+  }
 
   // No celular, a confirmação é uma folha de baixo: arrastar pouco a devolve ao lugar;
   // arrastar até mais de um terço da altura fecha sem registrar nada.
