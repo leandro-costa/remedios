@@ -72,7 +72,20 @@
 * { box-sizing: border-box; }
 
 /* Toque: sem o retângulo padrão do navegador; o próprio elemento responde. */
-button, a, label, .chip, .tab { -webkit-tap-highlight-color: transparent; }
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%; /* sem texto inflado ao girar o celular */
+  text-size-adjust: 100%;
+  /* O deslizar lateral da tela Hoje é do app: sem "voltar" nem elástico na horizontal.
+     Na vertical fica o comportamento do navegador (puxar para atualizar ainda serve). */
+  overscroll-behavior-x: none;
+}
+/* Clique na hora (sem esperar um possível toque duplo de zoom). */
+button, a, label, summary, [role="button"], [role="radio"], [role="tab"] { touch-action: manipulation; }
+/* Segurar o dedo num controle não seleciona o rótulo nem abre o menu de link. */
+button, [role="button"], [role="radio"], .btn, .chip, .tab, .tabbar a, .today-chip, .round-btn, .icon-btn {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
 /* Só o encolhimento anima: cores mudam na hora (com transição de cor, a troca de
    tema claro/escuro "escorre" e passa por cores intermediárias sem contraste). */
 .btn, .chip, .round-btn, .tab, .icon-btn, .today-chip, .dose, .item, .card-link {
@@ -176,6 +189,8 @@ a { color: var(--primary); }
 .row.between, .between { justify-content: space-between; }
 .grow { flex: 1; }
 .center { text-align: center; }
+/* Sem margem (que "vaza" do contêiner e move a página quando o app aparece); o espaço é padding. */
+.spinner { margin: 0; padding: 1rem 0; }
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
 .empty { color: var(--muted); text-align: center; padding: 2rem 0; }
@@ -277,7 +292,8 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .group-title { margin-top: 1.25rem; color: var(--muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
 
-.chips { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.5rem 0; scrollbar-width: none; }
+/* Altura de uma fila de chips desde o início: as pessoas chegam depois sem empurrar a tela. */
+.chips { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.5rem 0; scrollbar-width: none; min-height: calc(40px + 1rem); }
 .chip {
   flex: none; min-height: 40px; padding: 0.3rem 1rem; border-radius: 999px; border: 1.5px solid var(--border);
   background: var(--surface); color: inherit; font: inherit; font-weight: 600; cursor: pointer;
@@ -308,10 +324,14 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .next-dose-actions .btn { flex: 1 1 9rem; padding-inline: 0.75rem; }
 .btn svg { flex: none; }
 .confirm-dialog {
+  overscroll-behavior: contain; /* rolar dentro do painel não move a tela atrás */
   width: min(calc(100% - 2rem), 440px); border: 0; border-radius: var(--radius); padding: 1.25rem;
   background: var(--surface); color: var(--text); box-shadow: var(--shadow);
 }
-.confirm-dialog::backdrop { background: rgb(14 42 51 / 55%); }
+.sheet-grip { display: none; }
+/* --sheet-shown: quanto da folha está à vista enquanto é arrastada (o fundo clareia junto). */
+.confirm-dialog::backdrop { background: rgb(14 42 51 / calc(55% * var(--sheet-shown, 1))); }
+.confirm-dialog[data-dragging]::backdrop { transition: none; }
 /* Entra crescendo de leve (200 ms) e sai mais rápido (150 ms, classe .closing antes de fechar). */
 .confirm-dialog[open] {
   opacity: 1; transform: none;
@@ -335,6 +355,10 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
     .confirm-dialog[open] { opacity: 1; transform: translateY(100%); }
   }
   .confirm-dialog[open].closing { opacity: 1; transform: translateY(100%); transition-timing-function: ease-in; }
+  /* Alça: mostra que a folha desce arrastando. A área de toque tem 44 px de altura. */
+  .sheet-grip { display: flex; justify-content: center; height: 44px; margin: -1.25rem -1.25rem -0.75rem; cursor: grab; touch-action: none; }
+  .sheet-grip::before { content: ""; width: 40px; height: 5px; margin-top: 10px; border-radius: 999px; background: var(--border); }
+  .confirm-dialog h2 { touch-action: none; }
 }
 .confirm-dialog h2 { margin-top: 0; }
 .dose-time { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -487,6 +511,9 @@ table.values th { color: var(--muted); font-weight: 500; }
 .person-card { align-items: center; }
 .person-card.inactive { opacity: 0.7; }
 .person-card .ring { flex: none; }
+/* Pessoa ainda carregando: o próprio cartão, com o tamanho dele, sem texto. */
+.person-card.skeleton .avatar { background: var(--border); }
+.skeleton-line { display: block; height: 0.9em; margin: 0.3em 0; border-radius: 6px; background: var(--border); }
 .person-actions { gap: 0.9rem; margin-top: 0.15rem; }
 .person-actions .link { padding: 0.25rem 0; min-height: 24px; }
 .people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
@@ -620,13 +647,15 @@ h2.eyebrow { margin: 0; }
 .toast {
   pointer-events: auto; display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 0.9rem 0.8rem 1.1rem;
   background: var(--ink); color: var(--ink-text); border-radius: 18px; box-shadow: 0 10px 28px rgb(14 42 51 / 28%);
-  font-weight: 600; animation: toast-in var(--dur-enter) var(--ease-out);
+  font-weight: 600;
+  /* Transição (não keyframes): fechado no meio da entrada, sai de onde está, sem pular para "visível". */
+  transition: opacity var(--dur-enter) var(--ease-out), transform var(--dur-enter) var(--ease-out);
 }
+@starting-style { .toast { opacity: 0; transform: translateY(8px) scale(0.98); } }
 .toast-text { flex: 1; min-width: 0; }
 .toast .btn-small { flex: none; background: transparent; border-color: rgb(255 255 255 / 30%); color: var(--accent); }
-.toast-leaving { animation: toast-out var(--dur-exit) ease-in forwards; }
-@keyframes toast-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
-@keyframes toast-out { to { opacity: 0; transform: translateY(4px); } }
+/* Saindo, já não pega toques: um toque logo depois vai para a tela de baixo. */
+.toast-leaving { opacity: 0; transform: translateY(4px); transition-duration: var(--dur-exit); transition-timing-function: ease-in; pointer-events: none; }
 
 /* Quem pede menos movimento no sistema: tudo instantâneo, sem perder o retorno de cor. */
 @media (prefers-reduced-motion: reduce) {
@@ -640,7 +669,8 @@ h2.eyebrow { margin: 0; }
 
 /* Destaque deslizante da opção marcada (hooks/useActiveClip.ts): a camada por cima
    tem tudo no estilo "marcado" e é recortada na opção marcada; só o recorte anima. */
-.has-clip { position: relative; }
+/* :where — especificidade zero: não tira o position: fixed da barra de abas (.tabbar). */
+:where(.has-clip) { position: relative; }
 .active-clip {
   position: absolute; top: 0; left: 0; height: 100%; pointer-events: none; opacity: 0;
   transition: clip-path 250ms var(--ease-out);
@@ -661,3 +691,6 @@ h2.eyebrow { margin: 0; }
   display: flex; align-items: center; justify-content: center; min-height: 44px;
   background: var(--accent); color: var(--ink); font-weight: 600;
 }
+
+/* Área de deslizar da tela Hoje: o app cuida do gesto horizontal; a rolagem vertical fica com o navegador. */
+.swipe-area { touch-action: pan-y; }

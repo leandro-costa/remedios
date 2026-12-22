@@ -98,7 +98,7 @@ flowchart LR
 ### Demandas futuras
 
 - [ ] Foto da receita → sugestão de cadastro dos medicamentos e da agenda, sempre conferida pelo responsável ([`docs/backlog.md`](docs/backlog.md))
-- [ ] Ajustes de movimento: carregamento sem piscar, avisos com fade, fechar a confirmação arrastando ([`docs/backlog.md`](docs/backlog.md#ajustes-de-movimento-que-ficaram-para-depois))
+- [ ] Ajustes de movimento: carregamento sem piscar, avisos com fade, primeiro carregamento sem saltos ([`docs/backlog.md`](docs/backlog.md#ajustes-de-movimento-que-ficaram-para-depois))
 
 ## Estrutura
 

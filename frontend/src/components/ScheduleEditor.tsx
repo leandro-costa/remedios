@@ -59,7 +59,7 @@ export function ScheduleEditor({ value, onChange }: { value: ScheduleForm; onCha
             <label>
               Repetir a cada
               <span className="row">
-                <input type="number" min={1} max={365} value={value.everyDays} className="short"
+                <input type="number" inputMode="numeric" min={1} max={365} value={value.everyDays} className="short"
                   onChange={(e) => set({ everyDays: Number(e.target.value) })} /> dia(s)
               </span>
             </label>
@@ -70,7 +70,7 @@ export function ScheduleEditor({ value, onChange }: { value: ScheduleForm; onCha
           <label>
             A cada
             <span className="row">
-              <input type="number" min={1} max={168} value={value.everyHours} className="short"
+              <input type="number" inputMode="numeric" min={1} max={168} value={value.everyHours} className="short"
                 onChange={(e) => set({ everyHours: Number(e.target.value) })} /> horas
             </span>
           </label>

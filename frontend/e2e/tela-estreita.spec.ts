@@ -41,5 +41,37 @@ test("tela estreita: botões dentro dos cartões e sem rolagem lateral", async (
     return out;
   });
   expect(problems).toEqual([]);
+  // A barra de abas fica presa ao rodapé, qualquer que seja a altura do conteúdo.
+  const bar = await p.locator(".tabbar").evaluate((el) => ({
+    position: getComputedStyle(el).position, gap: innerHeight - el.getBoundingClientRect().bottom,
+  }));
+  expect(bar.position).toBe("fixed");
+  expect(bar.gap).toBeLessThan(40);
+
+  // No celular, a confirmação é uma folha de baixo: arrastar pouco a devolve ao lugar;
+  // arrastar até mais de um terço da altura fecha sem registrar nada.
+  await p.locator(".next-dose").getByRole("button", { name: /Dada agora/ }).click();
+  const sheet = p.getByRole("dialog", { name: "Dada agora?" });
+  await expect(sheet).toBeVisible();
+  // Medir a folha só depois de ela terminar de subir.
+  await sheet.evaluate((d) => Promise.all(d.getAnimations().map((a) => a.finished)));
+  const grip = await sheet.locator(".sheet-grip").boundingBox();
+  const height = (await sheet.boundingBox())!.height;
+  const x = grip!.x + grip!.width / 2;
+  const y = grip!.y + grip!.height / 2;
+  await p.mouse.move(x, y);
+  await p.mouse.down();
+  await p.mouse.move(x, y + 30, { steps: 5 });
+  await p.waitForTimeout(150); // parou antes de soltar: não é arremesso
+  await p.mouse.up();
+  await expect(sheet).toBeVisible();
+  await expect(sheet).not.toHaveAttribute("style", /translateY\(\d/);
+  await sheet.evaluate((d) => Promise.all(d.getAnimations().map((a) => a.finished)));
+  await p.mouse.move(x, y);
+  await p.mouse.down();
+  await p.mouse.move(x, y + height / 2, { steps: 8 });
+  await p.mouse.up();
+  await expect(sheet).toHaveCount(0);
+  await expect(p.locator(".next-dose").getByRole("button", { name: /Dada agora/ })).toBeVisible();
   await context.close();
 });

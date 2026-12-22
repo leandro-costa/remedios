@@ -69,5 +69,5 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "warn" | "
 }
 
 export function Spinner({ label = "Carregando…" }: { label?: string }) {
-  return <p className="muted center" aria-busy="true">{label}</p>;
+  return <p className="muted center spinner" aria-busy="true">{label}</p>;
 }
