@@ -164,6 +164,12 @@ tipo de aparelho:
   abaixo de 22 rem, a dose vira duas linhas: horário e situação em cima, o
   nome do remédio embaixo com a largura toda. Antes, a situação ("Não
   administrada") ao lado deixava o nome numa coluna de sílabas.
+- **Celular deitado:** a confirmação "Dada no horário" abre no centro (o
+  painel de baixo, da largura toda, é só em pé); o cabeçalho da dose põe o
+  ícone ao lado do nome; os botões de atalho mantêm o rótulo numa linha e,
+  sem lugar, um desce para baixo do outro; o selo da fila e o aviso respeitam
+  o recorte da câmera dos dois lados; com o teclado aberto (até 260 px de
+  altura) a barra lateral some enquanto se digita.
 - Conferido pelo e2e `formatos.spec.ts` em 10 formatos, de 320×568 a
   1440×900, dois deles com a fonte 30% maior; em todos, o nome do remédio
   tem pelo menos 140 px de largura, no Dia e na Semana.

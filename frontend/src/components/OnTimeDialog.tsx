@@ -16,7 +16,7 @@ export function canRecordOnTime(o: OccurrenceView, queued: boolean): boolean {
 const EXIT_MS = 150;
 
 /** No celular a confirmação é uma folha de baixo (styles.css): só ali ela se arrasta. */
-const SHEET = "(max-width: 600px)";
+const SHEET = "(max-width: 600px) and (orientation: portrait)";
 
 /** O servidor aceita registrar até 6 h antes do horário previsto (dose de outro dia não). */
 const MAX_ADVANCE_MS = 6 * 3_600_000;

@@ -77,6 +77,17 @@ test("formatos de tela: sem rolagem lateral, navegação no lugar certo e nada c
     // na lateral, nada pode ficar embaixo.
     if (s.rail) expect(r.covered, `${s.name}: navegação cobre`).toEqual([]);
 
+    // Deitado, o "Dada no horário" abre no centro (o painel de baixo, da largura toda, é só em pé).
+    if (s.width > s.height) {
+      await p.locator(".dose-quick button").first().click();
+      const dialog = p.locator(".confirm-dialog[open]");
+      await expect(dialog).toBeVisible();
+      const d = await dialog.boundingBox();
+      expect(d!.width, `${s.name}: diálogo no centro, não da largura toda`).toBeLessThan(s.width - 40);
+      await p.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+    }
+
     // Semana: a mesma regra para as doses de cada dia.
     await p.getByRole("radio", { name: "Semana" }).click();
     await expect(p.locator(".week-dose").first()).toBeVisible();
