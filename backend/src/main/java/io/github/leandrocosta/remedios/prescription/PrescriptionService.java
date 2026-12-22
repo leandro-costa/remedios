@@ -75,8 +75,10 @@ public class PrescriptionService {
         return Prescription.findInFamily(familyId, id).orElseThrow(() -> ApiException.notFound("Receita"));
     }
 
-    public static List<Treatment> items(UUID prescriptionId) {
-        return Treatment.list("prescriptionId = ?1 and deletedAt is null order by createdAt", prescriptionId);
+    /** Itens da receita, sempre só da família dela. */
+    public static List<Treatment> items(Prescription p) {
+        return Treatment.list("familyId = ?1 and prescriptionId = ?2 and deletedAt is null order by createdAt",
+                p.familyId, p.id);
     }
 
     @Transactional
@@ -88,7 +90,9 @@ public class PrescriptionService {
         if (!person.active) {
             throw ApiException.unprocessable("PERSON_INACTIVE", "Não é possível cadastrar receita para um perfil inativo.");
         }
-        if (personId.equals(requestedId)) {
+        // O id de qualquer pessoa (desta ou de outra família) é reservado para o
+        // uso eventual dela: ocupá-lo prenderia os itens dela nesta receita.
+        if (requestedId != null && (personId.equals(requestedId) || Person.findById(requestedId) != null)) {
             throw ApiException.unprocessable("RESERVED_ID", "Este identificador é do uso eventual da pessoa.");
         }
         Instant now = Instant.now();
@@ -135,7 +139,7 @@ public class PrescriptionService {
                     "A receita pode ser suspensa, reativada ou encerrada.");
         };
         Instant now = Instant.now();
-        for (Treatment t : items(p.id)) {
+        for (Treatment t : items(p)) {
             if (from.contains(t.status)) {
                 treatments.changeStatus(familyId, t.id, target,
                         new TreatmentService.Change(t.version, now, Texts.clean(reason)));
@@ -150,7 +154,7 @@ public class PrescriptionService {
         access.requireAdmin(familyId);
         Prescription p = get(familyId, id);
         String why = Texts.clean(reason);
-        for (Treatment t : items(p.id)) {
+        for (Treatment t : items(p)) {
             treatments.delete(familyId, t.id, t.version, why);
         }
         Instant now = Instant.now();
