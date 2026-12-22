@@ -101,6 +101,28 @@ responsáveis.
 Produção exige **HTTPS** (service worker e push só funcionam em origem
 segura).
 
+### Serviços de push aceitos
+
+O endereço de push vem do aparelho. Para a API não fazer pedidos a qualquer
+host (inclusive da rede interna, SSRF), só são aceitos endereços HTTPS, na
+porta padrão, dos serviços de push dos navegadores
+(`remedios.push.allowed-hosts`):
+
+| Navegador | Serviço |
+| --- | --- |
+| Chrome, Edge, Samsung Internet (Android) | `fcm.googleapis.com` |
+| Firefox | `updates.push.services.mozilla.com` |
+| Safari (iPhone e Mac) | `*.push.apple.com` |
+| Edge no Windows | `*.notify.windows.com` |
+
+Uma inscrição com outro endereço é recusada (`422 INVALID_SUBSCRIPTION`), e
+uma antiga fora da lista é desativada no próximo envio. Se um navegador
+passar a usar outro serviço, acrescente-o à lista.
+
+As entregas são feitas em paralelo (até 32 ao mesmo tempo, com timeout de
+5 s para conectar e 10 s por envio): um serviço lento não atrasa os
+lembretes das outras famílias.
+
 ## Limitações
 
 - **Sem internet, sem lembrete.** O aviso depende de o aparelho estar

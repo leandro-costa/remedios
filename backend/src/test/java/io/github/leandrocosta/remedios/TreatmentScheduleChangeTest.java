@@ -159,4 +159,46 @@ class TreatmentScheduleChangeTest {
         noDuplicates(open);
         assertEquals(8, open.size(), open.toString());
     }
+
+    /** Dose dada antes da hora: ela é a dose daquele horário, que não volta a aparecer em aberto. */
+    private void administerEarly(Instant at) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("deviceId", d.anaDevice);
+        body.put("administeredAt", Instant.now().toString());
+        d.ana.req().body(body).post("/api/families/{f}/occurrences/{o}/administration", d.family, d.occurrenceAt(at))
+                .then().statusCode(200);
+    }
+
+    /** Doses que valem (não canceladas) previstas exatamente em {@code at}. */
+    private List<String> validAt(Instant at) {
+        List<Map<String, Object>> list = d.agenda(at.minus(1, ChronoUnit.MINUTES), at.plus(1, ChronoUnit.MINUTES))
+                .getList("$");
+        return list.stream().map(o -> (String) o.get("status")).filter(st -> !st.equals("CANCELLED")).toList();
+    }
+
+    @Test
+    void doseGivenEarlyIsNotRepeatedAfterAScheduleChange() {
+        String id = d.createTreatment(Dosing.dailyAt(t1, t2));
+        d.activate(id, 1, d.now);
+        administerEarly(t1);
+        // Nova versão da agenda que mantém o horário t1 e muda só o outro.
+        change(id, Dosing.dailyAt(t1, t2.plus(15, ChronoUnit.MINUTES)), 2, Instant.now());
+
+        assertEquals(List.of("ADMINISTERED"), validAt(t1), "a dose dada não volta em aberto");
+        noDuplicates(open());
+    }
+
+    @Test
+    void doseGivenEarlyIsNotRepeatedAfterSuspendAndReactivate() {
+        String id = d.createTreatment(Dosing.dailyAt(t1, t2));
+        d.activate(id, 1, d.now);
+        administerEarly(t1);
+        d.ana.req().body(Map.of("status", "SUSPENDED", "baseVersion", 2))
+                .post("/api/families/{f}/treatments/{t}/status", d.family, id).then().statusCode(200);
+        d.ana.req().body(Map.of("status", "ACTIVE", "baseVersion", 3))
+                .post("/api/families/{f}/treatments/{t}/status", d.family, id).then().statusCode(200);
+
+        assertEquals(List.of("ADMINISTERED"), validAt(t1), "a dose dada não volta em aberto");
+        assertEquals(List.of("SCHEDULED"), validAt(t2), "a dose seguinte volta normalmente");
+    }
 }

@@ -11,6 +11,8 @@ import java.net.http.HttpResponse;
 import java.security.GeneralSecurityException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -34,17 +36,22 @@ public class PushService {
 
     private final ObjectMapper mapper;
     private final boolean allowInsecure;
+    private final List<String> allowedHosts;
     private final Vapid vapid;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    // Sem seguir redirecionamentos (padrão): o destino é sempre o host conferido.
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
     public PushService(ObjectMapper mapper,
             @ConfigProperty(name = "remedios.push.vapid.public-key") Optional<String> publicKey,
             @ConfigProperty(name = "remedios.push.vapid.private-key") Optional<String> privateKey,
             @ConfigProperty(name = "remedios.push.vapid.subject") String subject,
-            @ConfigProperty(name = "remedios.push.allow-insecure-endpoints", defaultValue = "false") boolean allowInsecure)
+            @ConfigProperty(name = "remedios.push.allow-insecure-endpoints", defaultValue = "false") boolean allowInsecure,
+            @ConfigProperty(name = "remedios.push.allowed-hosts") List<String> allowedHosts)
             throws GeneralSecurityException {
         this.mapper = mapper;
         this.allowInsecure = allowInsecure;
+        this.allowedHosts = allowedHosts.stream().map(h -> h.strip().toLowerCase(Locale.ROOT))
+                .filter(h -> !h.isEmpty()).toList();
         if (publicKey.filter(k -> !k.isBlank()).isPresent() && privateKey.filter(k -> !k.isBlank()).isPresent()) {
             this.vapid = new Vapid(publicKey.get().strip(), privateKey.get().strip(), subject);
         } else {
@@ -68,17 +75,38 @@ public class PushService {
         }
     }
 
-    /** Endpoint aceitável: HTTPS (HTTP só quando liberado, nos testes). */
+    /**
+     * Endpoint aceitável: HTTPS na porta padrão, num serviço de push dos
+     * navegadores ({@code remedios.push.allowed-hosts}). O endereço vem do
+     * cliente: sem a lista, a API faria pedidos para qualquer host, inclusive
+     * da rede interna (SSRF). HTTP e qualquer host só quando liberado, nos testes.
+     */
     public void validateEndpoint(String endpoint) {
+        if (!acceptable(endpoint)) {
+            throw ApiException.unprocessable("INVALID_SUBSCRIPTION",
+                    "O endereço de push precisa ser HTTPS, de um serviço de notificações dos navegadores.");
+        }
+    }
+
+    boolean acceptable(String endpoint) {
         URI uri;
         try {
             uri = URI.create(endpoint);
-        } catch (IllegalArgumentException e) {
-            throw ApiException.unprocessable("INVALID_SUBSCRIPTION", "Endereço de push inválido.");
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return false;
         }
-        if (!"https".equals(uri.getScheme()) && !(allowInsecure && "http".equals(uri.getScheme()))) {
-            throw ApiException.unprocessable("INVALID_SUBSCRIPTION", "O endereço de push precisa ser HTTPS.");
+        if (allowInsecure) {
+            return "https".equals(uri.getScheme()) || "http".equals(uri.getScheme());
         }
+        String host = uri.getHost();
+        if (!"https".equals(uri.getScheme()) || host == null || uri.getUserInfo() != null
+                || (uri.getPort() != -1 && uri.getPort() != 443)) {
+            return false;
+        }
+        String h = host.toLowerCase(Locale.ROOT);
+        // "fcm.googleapis.com" vale só para o próprio host; ".push.apple.com", para os subdomínios.
+        return allowedHosts.stream().anyMatch(a -> a.startsWith(".") ? h.endsWith(a) && h.length() > a.length()
+                : h.equals(a));
     }
 
     /**
@@ -90,12 +118,18 @@ public class PushService {
             return Result.FAILED;
         }
         Result result;
+        if (!acceptable(subscription.endpoint)) {
+            // Inscrição antiga, de antes da lista de serviços: desativada sem pedido.
+            LOG.debugf("Inscrição %s com endereço fora dos serviços de push: desativada", subscription.id);
+            record(subscription.id, Result.GONE);
+            return Result.GONE;
+        }
         try {
             URI endpoint = URI.create(subscription.endpoint);
             byte[] body = WebPushCrypto.encrypt(mapper.writeValueAsBytes(message),
                     WebPushCrypto.b64(subscription.p256dh), WebPushCrypto.b64(subscription.auth));
             HttpRequest request = HttpRequest.newBuilder(endpoint)
-                    .timeout(Duration.ofSeconds(15))
+                    .timeout(Duration.ofSeconds(10))
                     .header("Content-Encoding", "aes128gcm")
                     .header("Content-Type", "application/octet-stream")
                     .header("TTL", String.valueOf(ttl.toSeconds()))

@@ -32,7 +32,7 @@ public class PrescriptionResource {
             Instant updatedAt) {
 
         static PrescriptionView of(Prescription p) {
-            List<Treatment> items = PrescriptionService.items(p.id);
+            List<Treatment> items = PrescriptionService.items(p);
             return new PrescriptionView(p.id, p.personId, p.kind, p.title, p.prescriber, p.prescribedOn, p.notes,
                     PrescriptionService.status(items),
                     items.stream().map(t -> new ItemView(t.id, t.name, t.medicationId, t.kind, t.status,

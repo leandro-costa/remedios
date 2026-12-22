@@ -13,6 +13,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -23,6 +26,9 @@ public class Notifier {
     public record Delivery(PushSubscription subscription, PushMessage message, PushService.Urgency urgency,
             Duration ttl) {
     }
+
+    /** Entregas simultâneas. */
+    static final int PARALLEL = 32;
 
     private static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -86,9 +92,29 @@ public class Notifier {
         }
     }
 
+    /**
+     * Entrega em paralelo (threads virtuais, no máximo {@link #PARALLEL} ao
+     * mesmo tempo): um serviço de push lento não atrasa os lembretes das outras
+     * famílias. Volta quando todas terminarem (cada uma tem o próprio timeout).
+     */
     public void deliver(List<Delivery> deliveries) {
-        for (Delivery d : deliveries) {
+        if (deliveries.size() == 1) {
+            Delivery d = deliveries.getFirst();
             push.send(d.subscription(), d.message(), d.urgency(), d.ttl());
+            return;
+        }
+        Semaphore slots = new Semaphore(PARALLEL);
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (Delivery d : deliveries) {
+                executor.submit(() -> {
+                    slots.acquireUninterruptibly();
+                    try {
+                        push.send(d.subscription(), d.message(), d.urgency(), d.ttl());
+                    } finally {
+                        slots.release();
+                    }
+                });
+            }
         }
     }
 }

@@ -99,9 +99,10 @@ public class ClientOperations {
                 }
                 return Optional.of(replay.build());
             }
-            if (stored.createdAt().isBefore(Instant.now().minus(STALE_RESERVATION))) {
-                // A execução anterior não terminou; pode ser feita de novo.
-                touch(userId, operationId);
+            // A execução anterior não terminou; pode ser feita de novo. Retomar a
+            // reserva é atômico: de dois reenvios simultâneos, só um executa.
+            if (stored.createdAt().isBefore(Instant.now().minus(STALE_RESERVATION))
+                    && takeOver(userId, operationId)) {
                 request.setProperty(PROPERTY, new Reservation(userId, operationId));
                 return Optional.<Response>empty();
             }
@@ -157,11 +158,15 @@ public class ClientOperations {
                 (String) row[3], createdAt);
     }
 
-    private static void touch(UUID userId, UUID operationId) {
-        Panache.getEntityManager()
-                .createNativeQuery("UPDATE client_operation SET created_at = now() WHERE user_id = :user AND operation_id = :op")
+    /** Retoma a reserva vencida, se ninguém a retomou antes nem a concluiu. */
+    private static boolean takeOver(UUID userId, UUID operationId) {
+        return Panache.getEntityManager().createNativeQuery("""
+                UPDATE client_operation SET created_at = now()
+                 WHERE user_id = :user AND operation_id = :op AND status_code IS NULL AND created_at < :stale
+                """)
                 .setParameter("user", userId).setParameter("op", operationId)
-                .executeUpdate();
+                .setParameter("stale", Instant.now().minus(STALE_RESERVATION))
+                .executeUpdate() == 1;
     }
 
     private String body(Object entity) {

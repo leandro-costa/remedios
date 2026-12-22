@@ -215,6 +215,12 @@ public class TreatmentService {
     /** O uso eventual da pessoa (id = id da pessoa), criado no primeiro uso. */
     private Prescription eventualFor(UUID familyId, UUID personId, Instant now) {
         Prescription p = Prescription.findById(personId);
+        if (p != null && (p.kind != Prescription.Kind.EVENTUAL || !p.familyId.equals(familyId)
+                || !p.personId.equals(personId))) {
+            // Id ocupado por outra receita (V16 corrige os casos antigos): nunca
+            // prende o item a uma receita que não é o uso eventual desta pessoa.
+            throw ApiException.conflict("ID_IN_USE", "O uso eventual desta pessoa não está disponível.");
+        }
         if (p == null) {
             p = new Prescription();
             p.id = personId;
