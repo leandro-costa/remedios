@@ -134,7 +134,7 @@ FIREBASE_PROJECT_ID=remedios-local
 REMEDIOS_JWT_PUBLICKEY_LOCATION=/run/keys/test-public.pem
 VITE_AUTH_MODE=local
 
-docker compose up -d --build       # app em http://localhost:8000
+docker compose up -d --build       # app em http://localhost:9000
 ```
 
 O código do modo local só entra no pacote quando `VITE_AUTH_MODE=local`. O CI

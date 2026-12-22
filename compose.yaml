@@ -1,6 +1,6 @@
 # Ambiente do projeto.
 #
-#   docker compose up -d --build              app em http://localhost:8000 (API em :8010)
+#   docker compose up -d --build              app em http://localhost:9000 (API em :8010)
 #   docker compose run --rm tests             testes de integração do backend
 #   docker compose run --rm e2e               testes de ponta a ponta do app (modo local)
 #   docker compose down                       para tudo (use -v para apagar os dados)
@@ -83,7 +83,7 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "${WEB_PORT:-8000}:80"
+      - "${WEB_PORT:-9000}:80"
 
   # Testes de ponta a ponta do PWA contra o serviço web (exige o modo local).
   e2e:
