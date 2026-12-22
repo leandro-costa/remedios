@@ -31,6 +31,13 @@ existe, como é verificado e o que falta decidir antes da produção.
   - corpo de até 256 KB, no nginx e na API;
   - 50 pedidos/s por IP na API, com folga para rajadas; resposta `429`, que
     o app trata como temporária: a fila tenta de novo, nada é perdido.
+- **Endereços de push só de serviços dos navegadores** (FCM, Mozilla, Apple,
+  WNS), HTTPS na porta padrão: o endereço vem do aparelho, e a API não faz
+  pedidos para a rede interna (SSRF) (`PushEndpointTest`,
+  [`notificacoes.md`](notificacoes.md)).
+- **Receita sempre da família do item:** o id de qualquer pessoa é reservado
+  para o uso eventual dela, e o banco exige receita, pessoa e item na mesma
+  família (V16, `EventualUseTest`).
 - **Banco e API publicados só em `127.0.0.1`** no `compose.yaml`; de fora,
   só o app (que repassa `/api`).
 - **Dependências:** o CI falha com vulnerabilidade alta ou crítica nas
