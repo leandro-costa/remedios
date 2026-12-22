@@ -93,20 +93,57 @@ confirma o que a pessoa fez, nunca atrasa nem enfeita.
   `linear` nem `ease-in` na entrada. Só `transform` e `opacity`.
 - **Confirmação de dose:** o diálogo entra crescendo de 0,96 (200 ms) e sai em
   150 ms; no celular (até 600 px) é um painel de baixo, que sobe da borda
-  (250 ms) e desce ao fechar. Ao confirmar, um aviso curto no rodapé diz o que aconteceu ("Dose de
+  (300 ms, `--ease-drawer`) e desce ao fechar. Ao confirmar, um aviso curto no rodapé diz o que aconteceu ("Dose de
   Gabriel registrada às 08:00 · Corrigir", ou "guardada neste aparelho" sem
   conexão), por 5 s, com vibração curta onde o aparelho permite.
 - **Mudança de estado:** o selo da dose e o anel do dia animam só quando mudam
   com a tela aberta, nunca ao abrir. Ao completar o dia, o anel pulsa uma vez.
-- **Arraste na tela Hoje:** a lista segue o dedo. Ao soltar, troca de dia se
-  passou de 60 px ou se o gesto foi rápido (mesmo curto); senão volta ao lugar
-  como uma mola (300 ms). O dia novo entra pelo lado do gesto (200 ms), também
-  pelas setas. A troca acontece na hora: arrastes seguidos contam cada um.
+- **Arraste na tela Hoje:** enquanto o dedo está na tela, a lista é o dedo
+  (1:1, sem curva). Ao soltar, troca de dia se passou de 60 px ou se o gesto
+  terminou rápido na mesma direção (velocidade dos últimos 100 ms); senão volta
+  ao lugar como uma mola (250 ms). O dia novo entra pelo lado do gesto (200 ms),
+  também pelas setas. A troca acontece na hora: arrastes seguidos contam cada um.
+- **Folha arrastável:** no celular, a confirmação de dose tem uma alça e desce
+  com o dedo (pela alça ou pelo título); o fundo clareia junto. Para cima, ela
+  resiste (20% do movimento). Fecha se desceu mais de um terço ou se foi
+  arremessada para baixo, saindo na velocidade do dedo; senão volta rápido.
+- **Interromper:** toda animação continua de onde está. Um toque durante a
+  volta da lista ou da folha "pega" o elemento onde ele está
+  (`lib/gesture.ts`, `hold`); toques seguidos nas setas não fazem o dia novo
+  piscar do zero; o aviso fechado no meio da entrada sai de onde está
+  (transições CSS, nunca `@keyframes`, em tudo que pode ser interrompido).
 - **Opção marcada desliza** (250 ms) na barra de navegação, nos filtros em
   chips e no seletor Dia/Semana/Mês. Técnica de recorte: uma camada igual à
   fila, toda no estilo "marcado", recortada (`clip-path`) na opção marcada; só
   o recorte anima, e o texto nunca passa por cores sem contraste
   (`hooks/useActiveClip.ts`).
 - **Sem animação** na troca de telas e em ações repetidas (digitar, rolar).
-- **Reduzir movimento:** com a preferência do sistema ligada, tudo é
-  instantâneo; o retorno de cor continua.
+- **Curvas:** `--ease-out` para o que entra e sai (nunca `ease-in` em
+  interface); `--ease-in-out` para o indicador que desliza entre opções (movimento
+  dentro da tela); `--ease-drawer` para a folha presa à borda (300 ms).
+- **Reduzir movimento:** com a preferência do sistema ligada, nada se desloca,
+  cresce ou pulsa; o que aparece e some (diálogo, aviso, dia novo) faz só um
+  fade curto. Arrastar continua seguindo o dedo (quem move é a pessoa).
+
+## Celular (parecer app instalado)
+
+- Barra de status na cor do topo do app em cada tema (`theme-color` por
+  `prefers-color-scheme`); conteúdo fora do recorte da câmera
+  (`viewport-fit=cover` e `env(safe-area-inset-*)`).
+- Sem o realce cinza ao tocar; clique na hora (`touch-action: manipulation`);
+  segurar o dedo num botão não seleciona o texto nem abre menu.
+- Campos com teclado certo (`inputMode` numérico ou decimal) e fonte de 16 px
+  (o iPhone não amplia a tela ao focar). O zoom nunca é bloqueado.
+- O teclado do Android encolhe a tela (`interactive-widget=resizes-content`).
+- Sem "voltar" nem elástico na horizontal (`overscroll-behavior-x: none`): o
+  deslizar lateral é do app. Na vertical, o navegador continua.
+
+## Estabilidade (nada pula ao carregar)
+
+- A barra de abas fica sempre presa ao rodapé.
+- Faixas de chips têm a altura de uma fila desde o início; as pessoas chegam
+  depois sem empurrar a tela.
+- Na Família, enquanto as pessoas carregam, um cartão vazio do mesmo tamanho
+  guarda o lugar do formulário "Nova pessoa".
+- Medição: página por página, em rede lenta (Slow 4G), sem cache, a 390 e
+  1440 px, com a Layout Instability API do navegador.

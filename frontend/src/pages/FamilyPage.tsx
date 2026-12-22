@@ -248,6 +248,17 @@ function Persons() {
       <h2 className="sr-only">Pessoas acompanhadas</h2>
       {error && <Notice tone="error">{error}</Notice>}
       <ul className="people-cards">
+        {persons.loading && persons.data === undefined && (
+          // Carregando: um cartão do mesmo tamanho, para o formulário abaixo não pular quando as pessoas chegam.
+          <li className="item person-card skeleton" aria-hidden="true">
+            <span className="avatar" style={{ width: 52, height: 52 }} />
+            <span className="item-main">
+              <span className="skeleton-line" style={{ width: "40%" }} />
+              <span className="skeleton-line" style={{ width: "60%" }} />
+              <span className="skeleton-line" style={{ width: "35%" }} />
+            </span>
+          </li>
+        )}
         {[...active, ...inactive].map((p) => {
           const day = summary(p.id);
           return (
@@ -313,7 +324,7 @@ function Defaults({ isAdmin }: { isAdmin: boolean }) {
     <label>
       {label}
       <span className="row">
-        <input type="number" className="short" value={s[key] as number} disabled={!draft}
+        <input type="number" inputMode="numeric" className="short" value={s[key] as number} disabled={!draft}
           onChange={(e) => setDraft({ ...s, [key]: Number(e.target.value) })} /> {unit}
       </span>
     </label>

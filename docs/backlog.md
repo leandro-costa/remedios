@@ -100,8 +100,10 @@ estes ficaram de fora:
 - **Avisos e fila suavizados:** o aviso "sem conexão" e o número de registros
   aguardando envio entram e saem com um fade curto, em vez de aparecer de
   repente.
-- **Fechar a folha arrastando:** no celular, a confirmação de dose (folha
-  inferior) também fecha ao ser arrastada para baixo, além do botão.
+- **Primeiro carregamento sem saltos:** num aparelho novo (sem a cópia
+  offline), o cartão "Próxima dose" na tela Hoje e o seletor de pessoa na nova
+  aferição aparecem depois dos dados e empurram o que está abaixo. Nas
+  aberturas seguintes, a cópia do aparelho já traz tudo de uma vez.
 
 Valem as regras da seção "Movimento": até 250 ms, só `transform` e
 `opacity`, e nada anima com "reduzir movimento" ativado.

@@ -22,18 +22,11 @@ import { hiddenEventual, isEventual, prescriptionTitle, usePrescriptions } from 
 import { useOutbox } from "../hooks/useOutbox";
 import { addDays, formatDay, formatLongDay, formatTime, greeting, sameDay, startOfDay } from "../lib/time";
 import { useFamily, useSession } from "../session";
+import { EASE_OUT, EASE_SPRING, hold, reducedMotion, Velocity } from "../lib/gesture";
 
 /** Tela inicial (seção 7.1): doses do dia, por pessoa. */
 const VIEWS = [["day", "Dia"], ["week", "Semana"], ["month", "Mês"]] as const;
 
-/** Curvas do arraste (docs/identidade.md, Movimento). */
-const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
-/** Volta ao lugar quando o arraste não completa: desacelera como uma mola. */
-const EASE_SPRING = "cubic-bezier(0.32, 0.72, 0, 1)";
-
-function reducedMotion(): boolean {
-  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 export function TodayPage() {
   const family = useFamily();
@@ -77,16 +70,30 @@ export function TodayPage() {
     entering.current = by;
     update({ day: move(from, v, by) });
   };
-  // Arrastar para o lado muda de dia (ou de semana, ou de mês). A lista segue o
-  // dedo; ao soltar, troca se passou de 60 px ou se o gesto foi rápido (mesmo
-  // curto); senão volta ao lugar. A troca acontece na hora (arrastes seguidos
-  // contam cada um); o movimento é só visual.
+  // Arrastar para o lado muda de dia (ou de semana, ou de mês). Enquanto o dedo
+  // está na tela, a lista é o dedo (1:1, sem curva). Ao soltar, troca se passou de
+  // 60 px ou se o gesto terminou rápido (mesmo curto); senão volta ao lugar. A
+  // troca acontece na hora (arrastes seguidos contam cada um); o movimento é só
+  // visual. Um toque durante a volta "pega" a lista onde ela está.
+  // Com "reduzir movimento", o arraste continua (quem move é a pessoa); só a volta
+  // e a entrada do novo dia deixam de animar.
   const swipeArea = useRef<HTMLDivElement>(null);
-  const touch = useRef<{ x: number; y: number; t: number; axis: "x" | "y" | null; dx: number } | null>(null);
+  const touch = useRef<{ x: number; y: number; base: number; axis: "x" | "y" | null; dx: number; speed: Velocity } | null>(null);
   const onTouchStart = (e: TouchEvent) => {
+    const area = swipeArea.current;
     // Faixas que rolam para o lado (filtros) não mudam o dia.
-    touch.current = (e.target as HTMLElement).closest(".chips, .month, input, dialog") ? null
-      : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp, axis: null, dx: 0 };
+    if (!area || (e.target as HTMLElement).closest(".chips, .month, input, dialog")) {
+      touch.current = null;
+      return;
+    }
+    const caught = hold(area);
+    if (caught.x !== 0) {
+      area.style.transform = `translateX(${caught.x}px)`;
+      area.style.opacity = String(caught.opacity);
+    }
+    const speed = new Velocity();
+    speed.add(e.touches[0].clientX, e.timeStamp);
+    touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, base: caught.x, axis: null, dx: caught.x, speed };
   };
   const onTouchMove = (e: TouchEvent) => {
     const start = touch.current;
@@ -94,30 +101,35 @@ export function TodayPage() {
     if (!start || !area) return;
     const dx = e.touches[0].clientX - start.x;
     const dy = e.touches[0].clientY - start.y;
+    start.speed.add(e.touches[0].clientX, e.timeStamp);
     // Decide o eixo nos primeiros 10 px: na vertical, é rolagem e o arraste não age.
     if (!start.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 10) {
       start.axis = Math.abs(dx) > 1.5 * Math.abs(dy) ? "x" : "y";
+      if (start.axis === "y" && start.base !== 0) settle(start.base);
     }
-    if (start.axis !== "x" || reducedMotion()) return;
-    start.dx = dx;
-    area.getAnimations().forEach((a) => a.cancel());
-    area.style.transform = `translateX(${dx}px)`;
-    area.style.opacity = String(1 - Math.min(Math.abs(dx) / 500, 0.4));
+    if (start.axis !== "x") return;
+    start.dx = start.base + dx;
+    area.style.transform = `translateX(${start.dx}px)`;
+    area.style.opacity = String(1 - Math.min(Math.abs(start.dx) / 500, 0.4));
   };
   const onTouchEnd = (e: TouchEvent) => {
     const start = touch.current;
     touch.current = null;
     if (!start || start.axis === "y") return;
-    const dx = e.changedTouches[0].clientX - start.x;
+    start.speed.add(e.changedTouches[0].clientX, e.timeStamp);
+    // Gesto rápido demais para decidir o eixo (poucos ou nenhum movimento): vale onde o dedo saiu.
+    const dx = start.axis === "x" ? start.dx : start.base + e.changedTouches[0].clientX - start.x;
     const dy = e.changedTouches[0].clientY - start.y;
-    const velocity = Math.abs(dx) / Math.max(1, e.timeStamp - start.t);
+    const velocity = start.speed.get();
     const horizontal = Math.abs(dx) > 2 * Math.abs(dy);
-    const commit = horizontal && (Math.abs(dx) > 60 || (velocity > 0.4 && Math.abs(dx) > 20));
+    // Um arremesso conta na direção em que o dedo ia ao soltar.
+    const flick = Math.abs(velocity) > 0.4 && Math.abs(dx) > 20 && Math.sign(velocity) === Math.sign(dx);
+    const commit = horizontal && (Math.abs(dx) > 60 || flick);
     if (commit) {
       settle(null);
       step(dx < 0 ? 1 : -1);
-    } else if (start.dx !== 0) {
-      settle(start.dx);
+    } else if (dx !== 0) {
+      settle(dx);
     }
   };
   /** Solta a lista: volta ao lugar com mola (de {@code from} px) ou só limpa (troca de dia). */
@@ -128,18 +140,28 @@ export function TodayPage() {
     area.style.transform = "";
     area.style.opacity = "";
     if (from !== null && !reducedMotion()) {
+      // Volta rápida: devagar, parece que o app discorda da pessoa em câmera lenta.
       area.animate([{ transform: `translateX(${from}px)`, opacity }, { transform: "none", opacity: 1 }],
-        { duration: 300, easing: EASE_SPRING });
+        { duration: 250, easing: EASE_SPRING });
     }
   };
   // O conteúdo do novo dia entra pelo lado do gesto (ou da seta), antes de a tela ser pintada.
+  // Toques seguidos nas setas: a entrada continua de onde a anterior estava (sem piscar do zero).
   useLayoutEffect(() => {
     const by = entering.current;
     entering.current = null;
     const area = swipeArea.current;
-    if (!by || !area || reducedMotion()) return;
-    area.getAnimations().forEach((a) => a.cancel());
-    area.animate([{ transform: `translateX(${by * 40}px)`, opacity: 0 }, { transform: "none", opacity: 1 }],
+    if (!by || !area) return;
+    if (reducedMotion()) {
+      // Sem deslocamento: só um fade curto mostra que o conteúdo é outro.
+      area.getAnimations().forEach((a) => a.cancel());
+      area.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 150, easing: EASE_OUT });
+      return;
+    }
+    const running = area.getAnimations().length > 0;
+    const caught = hold(area);
+    const from = running ? { x: by * Math.abs(caught.x), opacity: caught.opacity } : { x: by * 40, opacity: 0 };
+    area.animate([{ transform: `translateX(${from.x}px)`, opacity: from.opacity }, { transform: "none", opacity: 1 }],
       { duration: 200, easing: EASE_OUT });
   }, [dayKey(day), view]);
   const viewSwitch = useRef<HTMLDivElement>(null);
