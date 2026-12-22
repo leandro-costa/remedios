@@ -515,6 +515,8 @@ table.values th { color: var(--muted); font-weight: 500; }
 .person-card { align-items: center; }
 .person-card.inactive { opacity: 0.7; }
 .person-card .ring { flex: none; }
+/* E-mail longo quebra em qualquer ponto em vez de empurrar a tela para o lado. */
+.member-email { overflow-wrap: anywhere; }
 /* Pessoa ainda carregando: o próprio cartão, com o tamanho dele, sem texto. */
 .person-card.skeleton .avatar { background: var(--border); }
 .skeleton-line { display: block; height: 0.9em; margin: 0.3em 0; border-radius: 6px; background: var(--border); }

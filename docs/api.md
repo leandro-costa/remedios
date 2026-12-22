@@ -89,7 +89,7 @@ fila do aparelho e é reenviada com o mesmo `Idempotency-Key`.
 | GET | `/api/families` | — | famílias de que participo, com meu papel |
 | GET | `/api/families/{f}` | membro | |
 | PUT | `/api/families/{f}` | admin | renomear `{name}` |
-| GET | `/api/families/{f}/members` | membro | membros ativos |
+| GET | `/api/families/{f}/members` | membro | membros ativos: `{userId, displayName, email, emailVerified, role, joinedAt}`. O `email` é o do login (atualizado a cada acesso; `null` no modo local) e `emailVerified` diz se o provedor o confirmou (Google sim; e-mail e senha, não) |
 | PUT | `/api/families/{f}/members/{userId}/role` | admin | `{role: ADMIN|MEMBER}` |
 | DELETE | `/api/families/{f}/members/{userId}` | admin, ou o próprio membro | remove (o histórico é mantido) |
 | POST | `/api/families/{f}/invitations` | admin | `{role?}` → `{id, code, role, expiresAt}` |

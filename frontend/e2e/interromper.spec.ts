@@ -35,8 +35,11 @@ test("interromper: toques seguidos na seta não reiniciam a entrada do dia", asy
       await new Promise((r) => setTimeout(r, 70));
     }
   }));
-  const restarts = seq.filter((o, i) => i > 0 && seq[i - 1] > 0.3 && o < 0.1).length;
-  expect(restarts, seq.map((o) => o.toFixed(2)).join(" ")).toBe(1);
+  // Depois de a primeira entrada começar a subir, a opacidade nunca volta a zero.
+  const rising = seq.findIndex((o, i) => i > 0 && seq[i - 1] < 0.1 && o > 0.1);
+  const restarts = seq.filter((o, i) => i > rising && seq[i - 1] > 0.3 && o < 0.1).length;
+  expect(rising, seq.map((o) => o.toFixed(2)).join(" ")).toBeGreaterThan(0);
+  expect(restarts, seq.map((o) => o.toFixed(2)).join(" ")).toBe(0);
   expect(seq.at(-1)).toBe(1);
   await ana.context.close();
 });

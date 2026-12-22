@@ -22,6 +22,14 @@ public class AppUser extends PanacheEntityBase {
     @Column(name = "display_name", nullable = false)
     public String displayName;
 
+    /** E-mail do login; {@code null} quando o login não informa (ex.: modo local). */
+    @Column(name = "email")
+    public String email;
+
+    /** Se o provedor confirmou o e-mail (Google sim; e-mail e senha, não). */
+    @Column(name = "email_verified", nullable = false)
+    public boolean emailVerified;
+
     @Column(name = "created_at", nullable = false)
     public Instant createdAt;
 
