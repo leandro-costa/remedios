@@ -21,7 +21,7 @@ export function ConflictsPage() {
   const name = (userId: string) => members.data?.find((m) => m.userId === userId)?.displayName ?? "Outro responsável";
   const empty = conflicts.data?.length === 0 && treatments.data?.length === 0;
   return (
-    <div className="page">
+    <div className="page page-wide">
       <ScreenBar title="Para conferir" />
       <p className="muted">Registros e alterações feitos em aparelhos diferentes que não combinam. Nenhum foi aplicado automaticamente.</p>
       {conflicts.loading && !conflicts.data && <Spinner />}

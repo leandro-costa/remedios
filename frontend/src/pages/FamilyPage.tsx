@@ -30,7 +30,7 @@ export function FamilyPage() {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }, []);
   return (
-    <div className="page">
+    <div className="page page-wide">
       <PageHeader title={family.name} subtitle="Doses de hoje por pessoa"
         action={<a href="#nova-pessoa" className="round-btn" aria-label="Nova pessoa" title="Nova pessoa"><Icon name="plus" /></a>} />
       {!online && <Notice tone="warn">Sem conexão: as alterações ficam guardadas neste aparelho e são enviadas quando a conexão voltar. Convites e notificações precisam de internet.</Notice>}

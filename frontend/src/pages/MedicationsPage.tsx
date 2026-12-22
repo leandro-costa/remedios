@@ -25,7 +25,7 @@ export function MedicationsPage() {
   const medications = useMedications();
   const list = [...(medications.data ?? [])].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   return (
-    <div className="page">
+    <div className="page page-wide">
       <ScreenBar title="Medicamentos" />
       <div className="row between">
         <p className="muted">Cadastrados uma vez, usados em quantos tratamentos precisar.</p>

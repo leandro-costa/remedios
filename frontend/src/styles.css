@@ -152,7 +152,8 @@ a { color: var(--primary); }
 .queue-float .badge { box-shadow: var(--shadow); background: var(--surface); }
 .queue-float .badge-error { background: var(--error-soft); }
 .content > .stack { padding: 1rem 1rem 0; }
-.content { max-width: 720px; margin: 0 auto; }
+/* A largura é de cada tela (.page): formulários e detalhes estreitos, listas largas (.page-wide). */
+.content { margin: 0 auto; }
 .page { padding: calc(1.5rem + env(safe-area-inset-top)) 1rem 1rem; max-width: 720px; margin: 0 auto; }
 .page.narrow { max-width: 420px; }
 /* Barra de navegação em pílula, flutuando sobre o conteúdo. */
@@ -692,7 +693,9 @@ h2.eyebrow { margin: 0; }
 .tabbar.has-clip .tab.active { background: transparent; color: #c7d9d5; }
 /* padding e gap herdados do contêiner: a camada tem de repetir a fila ao pixel (em tela estreita
    a barra muda o padding; com valor próprio, o destaque saía deslocado e em forma de lente). */
-.tabbar-clip { display: flex; align-items: center; justify-content: space-around; padding: inherit; }
+.tabbar-clip {
+  display: flex; flex-direction: inherit; align-items: inherit; justify-content: inherit; gap: inherit; padding: inherit;
+}
 .tab-on { background: #ffffff; color: #0e2a33; }
 /* Chips: a camada repete a fila (mesmo espaçamento), com cada chip marcado. */
 .chips.has-clip > .chip-on { background: var(--surface); border-color: var(--border); color: inherit; }
@@ -708,3 +711,82 @@ h2.eyebrow { margin: 0; }
 
 /* Área de deslizar da tela Hoje: o app cuida do gesto horizontal; a rolagem vertical fica com o navegador. */
 .swipe-area { touch-action: pan-y; }
+
+/* ------------------------------------------------------------------------------------------
+   Telas de qualquer tamanho e formato. As faixas dependem do espaço (largura, altura e
+   orientação), nunca do tipo de aparelho:
+   - barra lateral: largura a partir de 768 px, ou tela deitada e baixa (celular deitado);
+   - duas colunas e grade de cartões: a partir de 1024 px, ou deitada, baixa e com 760 px;
+   - topo compacto: tela deitada com até 600 px de altura.
+   ------------------------------------------------------------------------------------------ */
+
+/* Navegação na lateral: em tela larga ou baixa, a barra de baixo roubaria a altura e
+   cobriria o conteúdo. Mesma barra, em pé, centrada na altura, longe do recorte da câmera. */
+@media (min-width: 768px), (orientation: landscape) and (max-height: 600px) and (min-width: 520px) {
+  :root { --rail: 64px; }
+  .app {
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    padding-left: calc(var(--rail) + 1rem + env(safe-area-inset-left));
+    padding-right: env(safe-area-inset-right);
+  }
+  .tabbar {
+    top: 50%; bottom: auto; left: calc(0.75rem + env(safe-area-inset-left)); transform: translateY(-50%);
+    width: var(--rail); height: auto; max-height: calc(100dvh - 1.5rem);
+    flex-direction: column; justify-content: center; gap: 0.5rem; padding: 0.5rem 0;
+  }
+  .toaster {
+    bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    left: calc(50% + (var(--rail) + 1rem + env(safe-area-inset-left)) / 2);
+  }
+}
+
+/* Celular deitado ou janela baixa: o topo da tela Hoje encolhe para sobrar lugar às doses. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .page { padding-top: calc(1rem + env(safe-area-inset-top)); }
+  .hero { gap: 0.6rem; padding-top: calc(0.9rem + env(safe-area-inset-top)); padding-bottom: 0.9rem; }
+  .hero-with-card { padding-bottom: 4.25rem; }
+  .hero h1 { font-size: 1.5rem; }
+  .hero-hello .avatar { width: 36px !important; height: 36px !important; }
+  h1 { font-size: 1.5rem; }
+}
+
+/* Muito baixa (celular pequeno deitado): sem a saudação (decorativa); o sino de avisos vai
+   para o lado do anel, e o anel encolhe. Tudo o que o topo faz continua ali. */
+@media (orientation: landscape) and (max-height: 440px) {
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "top bell" "switch switch"; align-items: start; }
+  .hero-hello { grid-area: bell; }
+  .hero-hello .avatar, .hero-hello-text { display: none; }
+  .hero-top { grid-area: top; }
+  .hero .view-switch { grid-area: switch; }
+  .hero .ring { width: 64px; height: 64px; }
+  .hero-day { gap: 0.15rem; }
+}
+
+/* Espaço sobrando: listas viram grade e a tela Hoje fica em duas colunas
+   (resumo do dia à esquerda, doses à direita). */
+@media (min-width: 1024px), (orientation: landscape) and (max-height: 600px) and (min-width: 760px) {
+  .page-wide { max-width: 1180px; }
+  .page-wide .cards, .page-wide .people-cards {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 0.75rem;
+  }
+  .page-wide .cards > li { display: flex; flex-direction: column; }
+  .page-wide .cards > li > .item, .page-wide .people-cards > .item, .page-wide .cards > .item { margin: 0; flex: 1; }
+  /* Tratamentos: o grupo da pessoa é uma grade só; remédio avulso lado a lado, receita na linha inteira. */
+  .page-wide .treatment-group {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 0.75rem; margin-bottom: 0.75rem;
+  }
+  .page-wide .treatment-group > .group-head, .page-wide .treatment-group > .prescription-card { grid-column: 1 / -1; margin-bottom: 0; }
+  .page-wide .treatment-group > ul.cards { display: contents; }
+  .page-today {
+    display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); column-gap: 1.5rem; align-items: start;
+    padding-top: calc(1.25rem + env(safe-area-inset-top));
+  }
+  /* O topo vira um cartão da coluna da esquerda (no celular ele vai de ponta a ponta). */
+  .page-today .hero { margin: 0; border-radius: var(--radius); padding-top: 1.1rem; }
+  .page-today .hero-with-card { padding-bottom: 4.25rem; }
+  .today-list > .chips:first-child { padding-top: 0; }
+}
+/* Com altura de sobra, o resumo do dia acompanha a rolagem da lista. */
+@media (min-width: 1024px) and (min-height: 700px) {
+  .today-summary { position: sticky; top: calc(1.25rem + env(safe-area-inset-top)); }
+}
