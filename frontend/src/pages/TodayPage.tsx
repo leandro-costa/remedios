@@ -234,8 +234,10 @@ export function TodayPage() {
   const firstName = (me?.displayName ?? "").split(" ")[0];
 
   return (
-    <div className="page page-today" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
+    <div className="page page-wide page-today" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
       onTouchCancel={() => { const start = touch.current; touch.current = null; if (start?.dx) settle(start.dx); }}>
+      {/* Resumo do dia (topo e próxima dose) e lista: um embaixo do outro no celular, lado a lado com espaço. */}
+      <div className="today-summary">
       <section className={`hero ${next && view === "day" ? "hero-with-card" : ""}`}>
         <div className="hero-hello">
           {me && <Avatar name={me.displayName} id={me.id} size={44} />}
@@ -311,7 +313,9 @@ export function TodayPage() {
           </div>
         </div>
       )}
+      </div>
 
+      <div className="today-list">
       {review > 0 && (
         <Notice tone="warn">
           <Link to="/conflitos">{review === 1 ? "1 dose precisa" : `${review} doses precisam`} de conferência →</Link>
@@ -403,6 +407,7 @@ export function TodayPage() {
       )}
         </>
       )}
+      </div>
       </div>
       {onTime && <OnTimeDialog occurrence={onTime.occurrence} now={onTime.now} who={who(onTime.occurrence)} onClose={() => setOnTime(null)} />}
     </div>

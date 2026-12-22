@@ -89,7 +89,7 @@ export function TreatmentsPage() {
   );
 
   return (
-    <div className="page">
+    <div className="page page-wide">
       <PageHeader title="Tratamentos" subtitle="Receitas, medicamentos e horários de cada pessoa"
         action={<Link to="/tratamentos/novo" className="round-btn" aria-label="Novo tratamento" title="Novo tratamento"><Icon name="plus" /></Link>} />
       <Link to="/medicamentos" className="link">Medicamentos cadastrados →</Link>
@@ -103,7 +103,7 @@ export function TreatmentsPage() {
       {treatments.error && !treatments.data && <Notice tone="error">{treatments.error}</Notice>}
       {treatments.data && groups.length === 0 && <p className="empty">Nenhum tratamento {filter === "ALL" ? "cadastrado" : "nesta situação"}.</p>}
       {groups.map((g) => (
-        <section key={g.person.id}>
+        <section key={g.person.id} className="treatment-group">
           <h2 className="group-head">
             <Avatar name={g.person.displayName} id={g.person.id} size={32} />
             {g.person.userId && g.person.userId === me?.id ? "Você" : g.person.displayName}

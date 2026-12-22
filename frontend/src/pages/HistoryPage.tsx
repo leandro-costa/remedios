@@ -43,7 +43,7 @@ export function HistoryPage() {
   const history = useCached(query.key, query.fetch);
 
   return (
-    <div className="page">
+    <div className="page page-wide">
       <PageHeader title="Histórico" subtitle="Quem deu, o quê e quando" />
       <div className="filters">
         <label>

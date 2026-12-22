@@ -63,7 +63,7 @@ export function HealthPage() {
   const doseMarks = health.doses.map((o) => ({ at: Date.parse(o.administration!.administeredAt), label: o.treatment.name }));
 
   return (
-    <div className="page">
+    <div className="page page-wide">
       <PageHeader title="Saúde" subtitle={person
         ? `Aferições e sintomas de ${person.userId && person.userId === me?.id ? "você" : person.displayName}`
         : all ? "Aferições e sintomas da família" : undefined} />

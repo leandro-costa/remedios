@@ -138,6 +138,26 @@ confirma o que a pessoa fez, nunca atrasa nem enfeita.
 - Sem "voltar" nem elástico na horizontal (`overscroll-behavior-x: none`): o
   deslizar lateral é do app. Na vertical, o navegador continua.
 
+## Formatos de tela
+
+O app se ajusta ao espaço disponível (largura, altura e orientação), nunca ao
+tipo de aparelho:
+
+| Espaço | Navegação | Tela Hoje | Listas |
+| --- | --- | --- | --- |
+| Celular em pé, dobrável | barra flutuante embaixo | uma coluna | uma coluna |
+| Largura a partir de 768 px (tablet em pé) | barra na lateral esquerda | uma coluna | uma coluna |
+| A partir de 1024 px, ou deitado e baixo com 760 px (tablet deitado, computador, celular deitado) | lateral | duas colunas: resumo do dia à esquerda, doses à direita | grade de cartões |
+| Deitado com até 600 px de altura | lateral | topo compacto | — |
+| Deitado com até 440 px de altura | lateral | sem a saudação; o sino vai para o lado do anel | — |
+
+- Na lateral, a navegação não ocupa altura nem cobre conteúdo; respeita o
+  recorte da câmera do celular deitado (`env(safe-area-inset-left)`).
+- Formulários e detalhes continuam numa coluna de até 720 px (leitura
+  confortável); só as listas (`.page-wide`) usam até 1180 px.
+- Com altura de sobra, o resumo do dia acompanha a rolagem das doses.
+- Conferido pelo e2e `formatos.spec.ts` em 8 formatos, de 320×568 a 1440×900.
+
 ## Estabilidade (nada pula ao carregar)
 
 - A barra de abas fica sempre presa ao rodapé.
