@@ -750,10 +750,13 @@ h2.eyebrow { margin: 0; }
     left: calc(50% + (var(--rail) + 1rem + env(safe-area-inset-left) - env(safe-area-inset-right)) / 2);
     width: min(calc(100% - var(--rail) - 2.5rem - env(safe-area-inset-left) - env(safe-area-inset-right)), 480px);
   }
-  /* Teclado aberto com o celular deitado: sobra pouca altura e a barra não cabe; some enquanto
-     se digita (como nos apps nativos) e volta quando o teclado fecha. */
-  @media (max-height: 260px) {
-    .tabbar { display: none; }
+  /* Tela muito baixa (celular deitado com a fonte ou o zoom do sistema ampliados: o Chrome
+     informa menos altura): a barra encolhe para caber, nunca some. Não dá para saber pela
+     altura se é o teclado aberto, então esconder a barra a tiraria de quem só ampliou a fonte. */
+  @media (max-height: 340px) {
+    .tabbar { gap: 0.25rem; padding: 0.25rem 0; max-height: calc(100dvh - 1rem); }
+    .tab { width: 40px; height: 40px; }
+    .tab svg { width: 20px; height: 20px; }
   }
 }
 

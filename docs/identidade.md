@@ -168,9 +168,10 @@ tipo de aparelho:
   painel de baixo, da largura toda, é só em pé); o cabeçalho da dose põe o
   ícone ao lado do nome; os botões de atalho mantêm o rótulo numa linha e,
   sem lugar, um desce para baixo do outro; o selo da fila e o aviso respeitam
-  o recorte da câmera dos dois lados; com o teclado aberto (até 260 px de
-  altura) a barra lateral some enquanto se digita.
-- Conferido pelo e2e `formatos.spec.ts` em 10 formatos, de 320×568 a
+  o recorte da câmera dos dois lados; em tela muito baixa (até 340 px,
+  comum com a fonte ou o zoom do sistema ampliados) a barra lateral encolhe
+  para caber, e nunca some.
+- Conferido pelo e2e `formatos.spec.ts` em 11 formatos, de 320×568 a
   1440×900, dois deles com a fonte 30% maior; em todos, o nome do remédio
   tem pelo menos 140 px de largura, no Dia e na Semana.
 
