@@ -19,6 +19,9 @@ export function useActiveClip(container: RefObject<HTMLElement | null>, overlay:
     if (!box || !layer) return;
     const place = () => {
       const active = box.querySelector<HTMLElement>(`:scope > ${selector}`);
+      // Mede sem a camada: com a largura antiga ela entraria no scrollWidth e nunca encolheria
+      // (ao girar de deitado para em pé, o destaque ficava largo e o texto saía do lugar).
+      layer.style.width = "0px";
       const width = Math.max(box.scrollWidth, box.clientWidth);
       const height = box.clientHeight;
       layer.style.width = `${width}px`;
