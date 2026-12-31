@@ -115,3 +115,33 @@ test("formatos de tela: sem rolagem lateral, navegação no lugar certo e nada c
   }
   await ana.context.close();
 });
+
+test("entrar e entrar na família se ajustam à tela", async ({ browser }) => {
+  const context = await browser.newContext({ locale: "pt-BR" });
+  const p = await context.newPage();
+  await p.goto("/");
+  const check = async () => {
+    for (const s of SIZES) {
+      await p.setViewportSize({ width: s.width, height: s.height });
+      await p.evaluate((f) => { document.documentElement.style.fontSize = f ? `${f * 100}%` : ""; }, s.font);
+      const r = await p.evaluate(() => {
+        const brand = document.querySelector(".auth .brand")!.getBoundingClientRect();
+        const main = document.querySelector(".auth-main")!.getBoundingClientRect();
+        return {
+          sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          columns: main.left >= brand.right,
+        };
+      });
+      // Duas colunas: tela deitada com pelo menos 35 rem de largura.
+      const columns = s.width > s.height && s.width >= 35 * 16 * (s.font ?? 1);
+      expect(r, s.name).toEqual({ sideways: false, columns });
+    }
+  };
+  await expect(p.getByLabel("Seu nome")).toBeVisible();
+  await check();
+  await p.getByLabel("Seu nome").fill(`Ana acesso ${run}`);
+  await p.getByRole("button", { name: "Entrar" }).click();
+  await expect(p.getByLabel("Código do convite")).toBeVisible();
+  await check();
+  await context.close();
+});
