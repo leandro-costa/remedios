@@ -825,3 +825,40 @@ h2.eyebrow { margin: 0; }
     .today-summary { position: sticky; top: calc(1.25rem + env(safe-area-inset-top)); }
   }
 }
+
+/* --- Entrar e entrar na família --------------------------------------------
+   Celular em pé: faixa da marca no topo e o formulário embaixo. Tela maior: cartões
+   centrados. Deitada ou computador: marca à esquerda, formulário à direita. As duas
+   colunas medem o espaço em rem: com a fonte do sistema maior, voltam a ser uma.
+   -------------------------------------------------------------------------------- */
+.auth-shell {
+  container: acesso / inline-size; min-height: 100dvh; display: flex; flex-direction: column;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.auth-shell .page { width: 100%; }
+.auth h1, .account strong { overflow-wrap: anywhere; }
+.account { text-align: center; }
+.auth .link { min-height: 44px; }
+@media (min-width: 600px) and (min-height: 600px) {
+  .auth-shell .page { max-width: 460px; margin: auto; padding-bottom: 1.5rem; }
+  .auth-shell .page .brand { margin: 0 0 1rem; padding-top: 2rem; border-radius: 28px; }
+}
+@media (orientation: landscape) {
+  @container acesso (min-width: 35rem) {
+    .auth-shell .page {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem;
+      max-width: 56rem; margin: auto; padding: 1rem;
+    }
+    .auth-shell .page .brand { margin: 0; padding: 1.5rem 1rem; border-radius: 28px; justify-content: center; }
+    .auth-main { align-self: center; min-width: 0; }
+    .auth-main > :first-child { margin-top: 0; }
+    .auth-main > .card:last-of-type { margin-bottom: 0.5rem; }
+  }
+}
+/* Deitado e baixo: a marca fica à vista enquanto o formulário rola. */
+@media (orientation: landscape) and (max-height: 600px) {
+  @container acesso (min-width: 35rem) {
+    .auth-shell .page .brand { position: sticky; top: 1rem; align-self: start; height: calc(100dvh - 2rem - env(safe-area-inset-bottom)); }
+    .auth .brand-mark { width: 56px; height: 56px; border-radius: 16px; }
+  }
+}
